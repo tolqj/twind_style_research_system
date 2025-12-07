@@ -1,0 +1,51 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer components {
+  .nav-item {
+    @apply flex items-center gap-3 px-4 py-3 text-gray-600 rounded-lg hover:bg-primary hover:bg-opacity-10 hover:text-primary transition-all cursor-pointer;
+  }
+  .nav-item.active {
+    @apply bg-primary bg-opacity-10 text-primary font-medium;
+  }
+  .btn {
+    @apply px-4 py-2 rounded-lg font-medium transition-all flex items-center justify-center gap-2 cursor-pointer;
+  }
+  .btn-primary {
+    @apply bg-primary text-white hover:bg-primary/90;
+  }
+  .btn-secondary {
+    @apply bg-secondary text-white hover:bg-secondary/90;
+  }
+  .btn-outline {
+    @apply border border-gray-300 text-gray-700 hover:bg-gray-100;
+  }
+  .btn-sm {
+    @apply px-3 py-1 text-sm;
+  }
+  .card {
+    @apply bg-white rounded-xl shadow-card p-6 transition-all hover:shadow-card-hover;
+  }
+  .stat-card {
+    @apply bg-white rounded-xl shadow-card p-6 flex items-center justify-between transition-all hover:shadow-card-hover;
+  }
+  .stat-icon {
+    @apply w-12 h-12 rounded-full flex items-center justify-center text-xl;
+  }
+  .badge {
+    @apply px-2 py-1 text-xs font-medium rounded-full;
+  }
+  .badge-success {
+    @apply bg-green-100 text-green-800;
+  }
+  .badge-warning {
+    @apply bg-yellow-100 text-yellow-800;
+  }
+  .badge-danger {
+    @apply bg-red-100 text-red-800;
+  }
+  .badge-info {
+    @apply bg-blue-100 text-blue-800;
+  }
+}

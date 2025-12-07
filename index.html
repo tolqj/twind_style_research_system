@@ -1,0 +1,3091 @@
+<html lang="zh-CN"><head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>仓库出入库管理系统</title>
+    <!-- Tailwind CSS v3 -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Font Awesome -->
+    <link href="https://cdn.jsdelivr.net/npm/font-awesome@4.7.0/css/font-awesome.min.css" rel="stylesheet">
+    <!-- Chart.js -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.8/dist/chart.umd.min.js"></script>
+    <!-- 统一的 Tailwind 配置 -->
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        primary: '#1e40af',
+                        secondary: '#3b82f6',
+                        accent: '#60a5fa',
+                        warning: '#f59e0b',
+                        danger: '#ef4444',
+                        success: '#10b981',
+                        light: '#f3f4f6',
+                        dark: '#1f2937'
+                    },
+                    fontFamily: {
+                        sans: ['Inter', 'system-ui', 'sans-serif'],
+                    },
+                    boxShadow: {
+                        card: '0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06)',
+                        'card-hover': '0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -2px rgba(0, 0, 0, 0.05)',
+                    }
+                }
+            }
+        }
+    </script>
+    <style type="text/tailwindcss">
+        @layer utilities {
+            .content-auto {
+                content-visibility: auto;
+            }
+            .transition-all {
+                transition-property: all;
+                transition-timing-function: cubic-bezier(0.4, 0, 0.2, 1);
+                transition-duration: 150ms;
+            }
+            .nav-item {
+                @apply flex items-center gap-3 px-4 py-3 text-gray-600 rounded-lg hover:bg-primary hover:bg-opacity-10 hover:text-primary transition-all;
+            }
+            .nav-item.active {
+                @apply bg-primary bg-opacity-10 text-primary font-medium;
+            }
+            .btn {
+                @apply px-4 py-2 rounded-lg font-medium transition-all flex items-center justify-center gap-2;
+            }
+            .btn-primary {
+                @apply bg-primary text-white hover:bg-primary/90;
+            }
+            .btn-secondary {
+                @apply bg-secondary text-white hover:bg-secondary/90;
+            }
+            .btn-outline {
+                @apply border border-gray-300 text-gray-700 hover:bg-gray-100;
+            }
+            .btn-sm {
+                @apply px-3 py-1 text-sm;
+            }
+            .card {
+                @apply bg-white rounded-xl shadow-card p-6 transition-all hover:shadow-card-hover;
+            }
+            .input-field {
+                @apply w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent;
+            }
+            .table-container {
+                @apply overflow-x-auto;
+            }
+            .data-table {
+                @apply min-w-full divide-y divide-gray-200;
+            }
+            .data-table th {
+                @apply px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider bg-gray-50;
+            }
+            .data-table td {
+                @apply px-6 py-4 whitespace-nowrap text-sm text-gray-900;
+            }
+            .data-table tr {
+                @apply hover:bg-gray-50;
+            }
+            .badge {
+                @apply px-2 py-1 text-xs font-medium rounded-full;
+            }
+            .badge-warning {
+                @apply bg-yellow-100 text-yellow-800;
+            }
+            .badge-danger {
+                @apply bg-red-100 text-red-800;
+            }
+            .badge-success {
+                @apply bg-green-100 text-green-800;
+            }
+            .badge-info {
+                @apply bg-blue-100 text-blue-800;
+            }
+            .tab {
+                @apply px-4 py-2 text-sm font-medium rounded-t-lg;
+            }
+            .tab.active {
+                @apply bg-white text-primary border-b-2 border-primary;
+            }
+            .tab:not(.active) {
+                @apply text-gray-500 hover:text-gray-700;
+            }
+            .form-group {
+                @apply mb-4;
+            }
+            .form-label {
+                @apply block text-sm font-medium text-gray-700 mb-1;
+            }
+            .form-hint {
+                @apply mt-1 text-xs text-gray-500;
+            }
+            .alert {
+                @apply p-4 rounded-lg mb-4;
+            }
+            .alert-success {
+                @apply bg-green-100 text-green-800;
+            }
+            .alert-error {
+                @apply bg-red-100 text-red-800;
+            }
+            .alert-warning {
+                @apply bg-yellow-100 text-yellow-800;
+            }
+            .alert-info {
+                @apply bg-blue-100 text-blue-800;
+            }
+            .modal {
+                @apply fixed inset-0 z-50 flex items-center justify-center hidden;
+            }
+            .modal.active {
+                @apply flex;
+            }
+            .modal-backdrop {
+                @apply absolute inset-0 bg-black bg-opacity-50;
+            }
+            .modal-content {
+                @apply relative bg-white rounded-xl shadow-xl max-w-2xl w-full max-h-[90vh] overflow-y-auto;
+            }
+            .modal-header {
+                @apply px-6 py-4 border-b border-gray-200 flex items-center justify-between;
+            }
+            .modal-body {
+                @apply px-6 py-4;
+            }
+            .modal-footer {
+                @apply px-6 py-4 border-t border-gray-200 flex items-center justify-end gap-3;
+            }
+            .dropdown {
+                @apply relative inline-block;
+            }
+            .dropdown-menu {
+                @apply absolute right-0 mt-2 w-48 bg-white rounded-md shadow-lg py-1 z-10 hidden;
+            }
+            .dropdown-menu.active {
+                @apply block;
+            }
+            .dropdown-item {
+                @apply block px-4 py-2 text-sm text-gray-700 hover:bg-gray-100;
+            }
+            .chart-container {
+                @apply bg-white rounded-xl shadow-card p-6 h-80;
+            }
+            .stat-card {
+                @apply bg-white rounded-xl shadow-card p-6 flex items-center justify-between;
+            }
+            .stat-icon {
+                @apply w-12 h-12 rounded-full flex items-center justify-center;
+            }
+            .stat-info {
+                @apply flex-1 ml-4;
+            }
+            .stat-title {
+                @apply text-sm font-medium text-gray-500;
+            }
+            .stat-value {
+                @apply text-2xl font-bold text-gray-900;
+            }
+            .stat-desc {
+                @apply text-xs text-gray-500 flex items-center gap-1;
+            }
+            .progress-bar {
+                @apply h-2 rounded-full bg-gray-200 overflow-hidden;
+            }
+            .progress-value {
+                @apply h-full rounded-full;
+            }
+        }
+    </style>
+</head>
+<body class="bg-gray-100 font-sans">
+    <div class="flex h-screen overflow-hidden">
+        <!-- 侧边导航栏 -->
+        <aside class="w-64 bg-white shadow-lg hidden md:block">
+            <div class="p-4 flex items-center gap-3 border-b border-gray-200">
+                <img src="https://p3-flow-imagex-sign.byteimg.com/tos-cn-i-a9rns2rl98/rc/pc/super_tool/9e1570185c634941b53837994888003c~tplv-a9rns2rl98-image.image?rcl=2025110321120186577DFAE914D2015F56&amp;rk3s=8e244e95&amp;rrcfp=f06b921b&amp;x-expires=1764767557&amp;x-signature=apHSaTBAz4%2BN%2BMPVpWzRS7uAPho%3D" alt="Logo" class="w-10 h-10">
+                <div>
+                    <h1 class="text-lg font-bold text-primary">仓库管理系统</h1>
+                    <p class="text-xs text-gray-500">高效管理·智能预测</p>
+                </div>
+            </div>
+            <nav class="p-4 space-y-1">
+                <a href="#dashboard" class="nav-item active" data-page="dashboard">
+                    <i class="fa fa-dashboard w-5 text-center"></i>
+                    <span>仪表盘</span>
+                </a>
+                <a href="#goods" class="nav-item" data-page="goods">
+                    <i class="fa fa-cubes w-5 text-center"></i>
+                    <span>货物管理</span>
+                </a>
+                <a href="#inbound" class="nav-item" data-page="inbound">
+                    <i class="fa fa-sign-in w-5 text-center"></i>
+                    <span>入库管理</span>
+                </a>
+                <a href="#outbound" class="nav-item" data-page="outbound">
+                    <i class="fa fa-sign-out w-5 text-center"></i>
+                    <span>出库管理</span>
+                </a>
+                <a href="#inventory" class="nav-item" data-page="inventory">
+                    <i class="fa fa-list-alt w-5 text-center"></i>
+                    <span>库存管理</span>
+                </a>
+                <a href="#suppliers" class="nav-item" data-page="suppliers">
+                    <i class="fa fa-truck w-5 text-center"></i>
+                    <span>供应商管理</span>
+                </a>
+                <a href="#customers" class="nav-item" data-page="customers">
+                    <i class="fa fa-users w-5 text-center"></i>
+                    <span>客户管理</span>
+                </a>
+                <a href="#prediction" class="nav-item" data-page="prediction">
+                    <i class="fa fa-line-chart w-5 text-center"></i>
+                    <span>智能库存预测</span>
+                </a>
+                <a href="#settings" class="nav-item" data-page="settings">
+                    <i class="fa fa-cog w-5 text-center"></i>
+                    <span>系统设置</span>
+                </a>
+            </nav>
+        </aside>
+
+        <!-- 主内容区 -->
+        <div class="flex-1 flex flex-col overflow-hidden">
+            <!-- 顶部导航栏 -->
+            <header class="bg-white shadow-sm">
+                <div class="flex items-center justify-between p-4">
+                    <div class="flex items-center gap-3">
+                        <button id="mobile-menu-button" class="md:hidden text-gray-500 hover:text-gray-700">
+                            <i class="fa fa-bars"></i>
+                        </button>
+                        <h2 id="page-title" class="text-lg font-semibold text-gray-900">仪表盘</h2>
+                    </div>
+                    <div class="flex items-center gap-4">
+                        <div class="relative">
+                            <input type="text" placeholder="搜索..." class="pl-10 pr-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent">
+                            <i class="fa fa-search absolute left-3 top-3 text-gray-400"></i>
+                        </div>
+                        <div class="dropdown">
+                            <button id="notification-button" class="relative text-gray-500 hover:text-gray-700">
+                                <i class="fa fa-bell"></i>
+                                <span class="absolute top-0 right-0 w-2 h-2 bg-red-500 rounded-full"></span>
+                            </button>
+                            <div id="notification-menu" class="dropdown-menu">
+                                <div class="px-4 py-2 border-b border-gray-200">
+                                    <h3 class="font-medium text-gray-900">通知</h3>
+                                </div>
+                                <a href="#" class="dropdown-item">
+                                    <p class="text-sm font-medium text-gray-900">库存预警</p>
+                                    <p class="text-xs text-gray-500">产品A库存低于预警值</p>
+                                </a>
+                                <a href="#" class="dropdown-item">
+                                    <p class="text-sm font-medium text-gray-900">入库提醒</p>
+                                    <p class="text-xs text-gray-500">供应商B已发货</p>
+                                </a>
+                                <a href="#" class="dropdown-item">
+                                    <p class="text-sm font-medium text-gray-900">系统通知</p>
+                                    <p class="text-xs text-gray-500">系统将于今晚进行维护</p>
+                                </a>
+                                <div class="px-4 py-2 border-t border-gray-200 text-center">
+                                    <a href="#" class="text-xs text-primary hover:underline">查看全部</a>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="dropdown">
+                            <button id="user-menu-button" class="flex items-center gap-2 text-gray-700 hover:text-gray-900">
+                                <div class="w-8 h-8 rounded-full bg-primary text-white flex items-center justify-center">
+                                    <span>管</span>
+                                </div>
+                                <span class="hidden md:block">管理员</span>
+                                <i class="fa fa-chevron-down text-xs"></i>
+                            </button>
+                            <div id="user-menu" class="dropdown-menu">
+                                <a href="#" class="dropdown-item">
+                                    <i class="fa fa-user mr-2"></i>个人资料
+                                </a>
+                                <a href="#" class="dropdown-item">
+                                    <i class="fa fa-cog mr-2"></i>账户设置
+                                </a>
+                                <div class="border-t border-gray-200 my-1"></div>
+                                <a href="#" class="dropdown-item text-red-600">
+                                    <i class="fa fa-sign-out mr-2"></i>退出登录
+                                </a>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </header>
+
+            <!-- 移动端侧边栏 -->
+            <div id="mobile-sidebar" class="fixed inset-0 z-40 hidden">
+                <div class="absolute inset-0 bg-black bg-opacity-50" id="mobile-sidebar-backdrop"></div>
+                <div class="absolute left-0 top-0 bottom-0 w-64 bg-white shadow-lg transform transition-transform duration-300 ease-in-out">
+                    <div class="p-4 flex items-center justify-between border-b border-gray-200">
+                        <div class="flex items-center gap-3">
+                            <img src="https://p3-flow-imagex-sign.byteimg.com/tos-cn-i-a9rns2rl98/rc/pc/super_tool/9e1570185c634941b53837994888003c~tplv-a9rns2rl98-image.image?rcl=2025110321120186577DFAE914D2015F56&amp;rk3s=8e244e95&amp;rrcfp=f06b921b&amp;x-expires=1764767557&amp;x-signature=apHSaTBAz4%2BN%2BMPVpWzRS7uAPho%3D" alt="Logo" class="w-8 h-8">
+                            <h1 class="text-sm font-bold text-primary">仓库管理系统</h1>
+                        </div>
+                        <button id="close-mobile-sidebar" class="text-gray-500 hover:text-gray-700">
+                            <i class="fa fa-times"></i>
+                        </button>
+                    </div>
+                    <nav class="p-4 space-y-1">
+                        <a href="#dashboard" class="nav-item active" data-page="dashboard">
+                            <i class="fa fa-dashboard w-5 text-center"></i>
+                            <span>仪表盘</span>
+                        </a>
+                        <a href="#goods" class="nav-item" data-page="goods">
+                            <i class="fa fa-cubes w-5 text-center"></i>
+                            <span>货物管理</span>
+                        </a>
+                        <a href="#inbound" class="nav-item" data-page="inbound">
+                            <i class="fa fa-sign-in w-5 text-center"></i>
+                            <span>入库管理</span>
+                        </a>
+                        <a href="#outbound" class="nav-item" data-page="outbound">
+                            <i class="fa fa-sign-out w-5 text-center"></i>
+                            <span>出库管理</span>
+                        </a>
+                        <a href="#inventory" class="nav-item" data-page="inventory">
+                            <i class="fa fa-list-alt w-5 text-center"></i>
+                            <span>库存管理</span>
+                        </a>
+                        <a href="#suppliers" class="nav-item" data-page="suppliers">
+                            <i class="fa fa-truck w-5 text-center"></i>
+                            <span>供应商管理</span>
+                        </a>
+                        <a href="#customers" class="nav-item" data-page="customers">
+                            <i class="fa fa-users w-5 text-center"></i>
+                            <span>客户管理</span>
+                        </a>
+                        <a href="#prediction" class="nav-item" data-page="prediction">
+                            <i class="fa fa-line-chart w-5 text-center"></i>
+                            <span>智能库存预测</span>
+                        </a>
+                        <a href="#settings" class="nav-item" data-page="settings">
+                            <i class="fa fa-cog w-5 text-center"></i>
+                            <span>系统设置</span>
+                        </a>
+                    </nav>
+                </div>
+            </div>
+
+            <!-- 页面内容 -->
+            <main class="flex-1 overflow-y-auto p-4 md:p-6">
+                <!-- 仪表盘页面 -->
+                <div id="dashboard-page" class="page active">
+                    <div class="mb-6">
+                        <h2 class="text-2xl font-bold text-gray-900 mb-2">仪表盘</h2>
+                        <p class="text-gray-500">欢迎回来，管理员！以下是仓库管理系统的概览。</p>
+                    </div>
+
+                    <!-- 统计卡片 -->
+                    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
+                        <div class="stat-card">
+                            <div class="stat-icon bg-blue-100 text-blue-600">
+                                <i class="fa fa-cubes"></i>
+                            </div>
+                            <div class="stat-info">
+                                <p class="stat-title">总货物种类</p>
+                                <p class="stat-value">128</p>
+                                <p class="stat-desc">
+                                    <i class="fa fa-arrow-up text-green-500"></i>
+                                    <span>较上月增加 5%</span>
+                                </p>
+                            </div>
+                        </div>
+                        <div class="stat-card">
+                            <div class="stat-icon bg-green-100 text-green-600">
+                                <i class="fa fa-sign-in"></i>
+                            </div>
+                            <div class="stat-info">
+                                <p class="stat-title">本月入库量</p>
+                                <p class="stat-value">2,450</p>
+                                <p class="stat-desc">
+                                    <i class="fa fa-arrow-up text-green-500"></i>
+                                    <span>较上月增加 12%</span>
+                                </p>
+                            </div>
+                        </div>
+                        <div class="stat-card">
+                            <div class="stat-icon bg-red-100 text-red-600">
+                                <i class="fa fa-sign-out"></i>
+                            </div>
+                            <div class="stat-info">
+                                <p class="stat-title">本月出库量</p>
+                                <p class="stat-value">1,870</p>
+                                <p class="stat-desc">
+                                    <i class="fa fa-arrow-down text-red-500"></i>
+                                    <span>较上月减少 3%</span>
+                                </p>
+                            </div>
+                        </div>
+                        <div class="stat-card">
+                            <div class="stat-icon bg-yellow-100 text-yellow-600">
+                                <i class="fa fa-exclamation-triangle"></i>
+                            </div>
+                            <div class="stat-info">
+                                <p class="stat-title">库存预警</p>
+                                <p class="stat-value">12</p>
+                                <p class="stat-desc">
+                                    <i class="fa fa-arrow-up text-red-500"></i>
+                                    <span>较上周增加 2</span>
+                                </p>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- 图表区域 -->
+                    <div class="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-6">
+                        <div class="chart-container">
+                            <div class="flex items-center justify-between mb-4">
+                                <h3 class="text-lg font-semibold text-gray-900">库存水平趋势</h3>
+                                <div class="flex gap-2">
+                                    <button class="btn btn-sm btn-outline">周</button>
+                                    <button class="btn btn-sm btn-primary">月</button>
+                                    <button class="btn btn-sm btn-outline">年</button>
+                                </div>
+                            </div>
+                            <canvas id="inventoryChart"></canvas>
+                        </div>
+                        <div class="chart-container">
+                            <div class="flex items-center justify-between mb-4">
+                                <h3 class="text-lg font-semibold text-gray-900">出入库对比</h3>
+                                <div class="flex gap-2">
+                                    <button class="btn btn-sm btn-outline">周</button>
+                                    <button class="btn btn-sm btn-primary">月</button>
+                                    <button class="btn btn-sm btn-outline">年</button>
+                                </div>
+                            </div>
+                            <canvas id="inoutChart"></canvas>
+                        </div>
+                    </div>
+
+                    <!-- 最近活动 -->
+                    <div class="card">
+                        <div class="flex items-center justify-between mb-4">
+                            <h3 class="text-lg font-semibold text-gray-900">最近活动</h3>
+                            <a href="#" class="text-sm text-primary hover:underline">查看全部</a>
+                        </div>
+                        <div class="overflow-x-auto">
+                            <table class="data-table">
+                                <thead>
+                                    <tr>
+                                        <th>活动类型</th>
+                                        <th>货物</th>
+                                        <th>数量</th>
+                                        <th>操作人</th>
+                                        <th>时间</th>
+                                        <th>状态</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    <tr>
+                                        <td>入库</td>
+                                        <td>笔记本电脑</td>
+                                        <td>50</td>
+                                        <td>张三</td>
+                                        <td>2023-07-21 09:15</td>
+                                        <td><span class="badge badge-success">已完成</span></td>
+                                    </tr>
+                                    <tr>
+                                        <td>出库</td>
+                                        <td>打印机</td>
+                                        <td>20</td>
+                                        <td>李四</td>
+                                        <td>2023-07-20 14:30</td>
+                                        <td><span class="badge badge-success">已完成</span></td>
+                                    </tr>
+                                    <tr>
+                                        <td>库存盘点</td>
+                                        <td>鼠标</td>
+                                        <td>150</td>
+                                        <td>王五</td>
+                                        <td>2023-07-20 11:45</td>
+                                        <td><span class="badge badge-warning">进行中</span></td>
+                                    </tr>
+                                    <tr>
+                                        <td>入库</td>
+                                        <td>键盘</td>
+                                        <td>100</td>
+                                        <td>赵六</td>
+                                        <td>2023-07-19 16:20</td>
+                                        <td><span class="badge badge-success">已完成</span></td>
+                                    </tr>
+                                    <tr>
+                                        <td>出库</td>
+                                        <td>显示器</td>
+                                        <td>30</td>
+                                        <td>钱七</td>
+                                        <td>2023-07-19 10:05</td>
+                                        <td><span class="badge badge-danger">已取消</span></td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 货物管理页面 -->
+                <div id="goods-page" class="page hidden">
+                    <div class="mb-6 flex flex-col md:flex-row md:items-center md:justify-between gap-4">
+                        <div>
+                            <h2 class="text-2xl font-bold text-gray-900 mb-2">货物管理</h2>
+                            <p class="text-gray-500">管理所有货物信息，包括添加、编辑和删除。</p>
+                        </div>
+                        <button id="add-goods-btn" class="btn btn-primary">
+                            <i class="fa fa-plus"></i>
+                            <span>添加货物</span>
+                        </button>
+                    </div>
+
+                    <!-- 筛选和搜索 -->
+                    <div class="card mb-6">
+                        <div class="grid grid-cols-1 md:grid-cols-4 gap-4">
+                            <div>
+                                <label class="form-label">货物名称</label>
+                                <input type="text" class="input-field" placeholder="输入货物名称">
+                            </div>
+                            <div>
+                                <label class="form-label">分类</label>
+                                <select class="input-field">
+                                    <option value="">全部分类</option>
+                                    <option value="electronics">电子产品</option>
+                                    <option value="furniture">家具</option>
+                                    <option value="clothing">服装</option>
+                                    <option value="food">食品</option>
+                                </select>
+                            </div>
+                            <div>
+                                <label class="form-label">供应商</label>
+                                <select class="input-field">
+                                    <option value="">全部供应商</option>
+                                    <option value="supplier1">供应商A</option>
+                                    <option value="supplier2">供应商B</option>
+                                    <option value="supplier3">供应商C</option>
+                                </select>
+                            </div>
+                            <div class="flex items-end">
+                                <button class="btn btn-primary w-full">
+                                    <i class="fa fa-search"></i>
+                                    <span>搜索</span>
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- 货物列表 -->
+                    <div class="card">
+                        <div class="overflow-x-auto">
+                            <table class="data-table">
+                                <thead>
+                                    <tr>
+                                        <th>
+                                            <input type="checkbox" class="rounded text-primary focus:ring-primary">
+                                        </th>
+                                        <th>货物编号</th>
+                                        <th>货物名称</th>
+                                        <th>规格</th>
+                                        <th>分类</th>
+                                        <th>单位</th>
+                                        <th>单价</th>
+                                        <th>当前库存</th>
+                                        <th>状态</th>
+                                        <th>操作</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    <tr>
+                                        <td>
+                                            <input type="checkbox" class="rounded text-primary focus:ring-primary">
+                                        </td>
+                                        <td>G001</td>
+                                        <td>笔记本电脑</td>
+                                        <td>15.6英寸 i7 16GB 512GB</td>
+                                        <td>电子产品</td>
+                                        <td>台</td>
+                                        <td>¥6,999</td>
+                                        <td>120</td>
+                                        <td><span class="badge badge-success">正常</span></td>
+                                        <td>
+                                            <div class="flex gap-2">
+                                                <button class="btn btn-sm btn-outline">
+                                                    <i class="fa fa-edit"></i>
+                                                </button>
+                                                <button class="btn btn-sm btn-outline text-red-600">
+                                                    <i class="fa fa-trash"></i>
+                                                </button>
+                                            </div>
+                                        </td>
+                                    </tr>
+                                    <tr>
+                                        <td>
+                                            <input type="checkbox" class="rounded text-primary focus:ring-primary">
+                                        </td>
+                                        <td>G002</td>
+                                        <td>打印机</td>
+                                        <td>彩色激光打印机</td>
+                                        <td>电子产品</td>
+                                        <td>台</td>
+                                        <td>¥2,499</td>
+                                        <td>45</td>
+                                        <td><span class="badge badge-success">正常</span></td>
+                                        <td>
+                                            <div class="flex gap-2">
+                                                <button class="btn btn-sm btn-outline">
+                                                    <i class="fa fa-edit"></i>
+                                                </button>
+                                                <button class="btn btn-sm btn-outline text-red-600">
+                                                    <i class="fa fa-trash"></i>
+                                                </button>
+                                            </div>
+                                        </td>
+                                    </tr>
+                                    <tr>
+                                        <td>
+                                            <input type="checkbox" class="rounded text-primary focus:ring-primary">
+                                        </td>
+                                        <td>G003</td>
+                                        <td>鼠标</td>
+                                        <td>无线鼠标</td>
+                                        <td>电子产品</td>
+                                        <td>个</td>
+                                        <td>¥99</td>
+                                        <td>150</td>
+                                        <td><span class="badge badge-success">正常</span></td>
+                                        <td>
+                                            <div class="flex gap-2">
+                                                <button class="btn btn-sm btn-outline">
+                                                    <i class="fa fa-edit"></i>
+                                                </button>
+                                                <button class="btn btn-sm btn-outline text-red-600">
+                                                    <i class="fa fa-trash"></i>
+                                                </button>
+                                            </div>
+                                        </td>
+                                    </tr>
+                                    <tr>
+                                        <td>
+                                            <input type="checkbox" class="rounded text-primary focus:ring-primary">
+                                        </td>
+                                        <td>G004</td>
+                                        <td>键盘</td>
+                                        <td>机械键盘</td>
+                                        <td>电子产品</td>
+                                        <td>个</td>
+                                        <td>¥299</td>
+                                        <td>85</td>
+                                        <td><span class="badge badge-success">正常</span></td>
+                                        <td>
+                                            <div class="flex gap-2">
+                                                <button class="btn btn-sm btn-outline">
+                                                    <i class="fa fa-edit"></i>
+                                                </button>
+                                                <button class="btn btn-sm btn-outline text-red-600">
+                                                    <i class="fa fa-trash"></i>
+                                                </button>
+                                            </div>
+                                        </td>
+                                    </tr>
+                                    <tr>
+                                        <td>
+                                            <input type="checkbox" class="rounded text-primary focus:ring-primary">
+                                        </td>
+                                        <td>G005</td>
+                                        <td>显示器</td>
+                                        <td>27英寸 4K</td>
+                                        <td>电子产品</td>
+                                        <td>台</td>
+                                        <td>¥3,499</td>
+                                        <td>15</td>
+                                        <td><span class="badge badge-warning">库存偏低</span></td>
+                                        <td>
+                                            <div class="flex gap-2">
+                                                <button class="btn btn-sm btn-outline">
+                                                    <i class="fa fa-edit"></i>
+                                                </button>
+                                                <button class="btn btn-sm btn-outline text-red-600">
+                                                    <i class="fa fa-trash"></i>
+                                                </button>
+                                            </div>
+                                        </td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                        <div class="flex items-center justify-between mt-4">
+                            <div class="text-sm text-gray-500">
+                                显示 1 至 5，共 128 条记录
+                            </div>
+                            <div class="flex gap-2">
+                                <button class="btn btn-sm btn-outline" disabled="">
+                                    <i class="fa fa-chevron-left"></i>
+                                </button>
+                                <button class="btn btn-sm btn-primary">1</button>
+                                <button class="btn btn-sm btn-outline">2</button>
+                                <button class="btn btn-sm btn-outline">3</button>
+                                <button class="btn btn-sm btn-outline">...</button>
+                                <button class="btn btn-sm btn-outline">26</button>
+                                <button class="btn btn-sm btn-outline">
+                                    <i class="fa fa-chevron-right"></i>
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 入库管理页面 -->
+                <div id="inbound-page" class="page hidden">
+                    <div class="mb-6 flex flex-col md:flex-row md:items-center md:justify-between gap-4">
+                        <div>
+                            <h2 class="text-2xl font-bold text-gray-900 mb-2">入库管理</h2>
+                            <p class="text-gray-500">管理所有入库记录，包括创建新入库单和查看历史记录。</p>
+                        </div>
+                        <button id="add-inbound-btn" class="btn btn-primary">
+                            <i class="fa fa-plus"></i>
+                            <span>创建入库单</span>
+                        </button>
+                    </div>
+
+                    <!-- 筛选和搜索 -->
+                    <div class="card mb-6">
+                        <div class="grid grid-cols-1 md:grid-cols-4 gap-4">
+                            <div>
+                                <label class="form-label">入库单号</label>
+                                <input type="text" class="input-field" placeholder="输入入库单号">
+                            </div>
+                            <div>
+                                <label class="form-label">供应商</label>
+                                <select class="input-field">
+                                    <option value="">全部供应商</option>
+                                    <option value="supplier1">供应商A</option>
+                                    <option value="supplier2">供应商B</option>
+                                    <option value="supplier3">供应商C</option>
+                                </select>
+                            </div>
+                            <div>
+                                <label class="form-label">日期范围</label>
+                                <input type="date" class="input-field">
+                            </div>
+                            <div class="flex items-end">
+                                <button class="btn btn-primary w-full">
+                                    <i class="fa fa-search"></i>
+                                    <span>搜索</span>
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- 入库单列表 -->
+                    <div class="card">
+                        <div class="overflow-x-auto">
+                            <table class="data-table">
+                                <thead>
+                                    <tr>
+                                        <th>入库单号</th>
+                                        <th>供应商</th>
+                                        <th>入库日期</th>
+                                        <th>操作员</th>
+                                        <th>货物种类</th>
+                                        <th>总数量</th>
+                                        <th>总金额</th>
+                                        <th>状态</th>
+                                        <th>操作</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    <tr>
+                                        <td>I20230721001</td>
+                                        <td>供应商A</td>
+                                        <td>2023-07-21</td>
+                                        <td>张三</td>
+                                        <td>3</td>
+                                        <td>150</td>
+                                        <td>¥125,680</td>
+                                        <td><span class="badge badge-success">已完成</span></td>
+                                        <td>
+                                            <div class="flex gap-2">
+                                                <button class="btn btn-sm btn-outline">
+                                                    <i class="fa fa-eye"></i>
+                                                </button>
+                                                <button class="btn btn-sm btn-outline">
+                                                    <i class="fa fa-print"></i>
+                                                </button>
+                                            </div>
+                                        </td>
+                                    </tr>
+                                    <tr>
+                                        <td>I20230720001</td>
+                                        <td>供应商B</td>
+                                        <td>2023-07-20</td>
+                                        <td>李四</td>
+                                        <td>2</td>
+                                        <td>80</td>
+                                        <td>¥45,920</td>
+                                        <td><span class="badge badge-success">已完成</span></td>
+                                        <td>
+                                            <div class="flex gap-2">
+                                                <button class="btn btn-sm btn-outline">
+                                                    <i class="fa fa-eye"></i>
+                                                </button>
+                                                <button class="btn btn-sm btn-outline">
+                                                    <i class="fa fa-print"></i>
+                                                </button>
+                                            </div>
+                                        </td>
+                                    </tr>
+                                    <tr>
+                                        <td>I20230719001</td>
+                                        <td>供应商C</td>
+                                        <td>2023-07-19</td>
+                                        <td>王五</td>
+                                        <td>5</td>
+                                        <td>250</td>
+                                        <td>¥89,750</td>
+                                        <td><span class="badge badge-success">已完成</span></td>
+                                        <td>
+                                            <div class="flex gap-2">
+                                                <button class="btn btn-sm btn-outline">
+                                                    <i class="fa fa-eye"></i>
+                                                </button>
+                                                <button class="btn btn-sm btn-outline">
+                                                    <i class="fa fa-print"></i>
+                                                </button>
+                                            </div>
+                                        </td>
+                                    </tr>
+                                    <tr>
+                                        <td>I20230718001</td>
+                                        <td>供应商A</td>
+                                        <td>2023-07-18</td>
+                                        <td>赵六</td>
+                                        <td>1</td>
+                                        <td>100</td>
+                                        <td>¥29,900</td>
+                                        <td><span class="badge badge-warning">进行中</span></td>
+                                        <td>
+                                            <div class="flex gap-2">
+                                                <button class="btn btn-sm btn-outline">
+                                                    <i class="fa fa-eye"></i>
+                                                </button>
+                                                <button class="btn btn-sm btn-outline">
+                                                    <i class="fa fa-edit"></i>
+                                                </button>
+                                                <button class="btn btn-sm btn-outline text-red-600">
+                                                    <i class="fa fa-times"></i>
+                                                </button>
+                                            </div>
+                                        </td>
+                                    </tr>
+                                    <tr>
+                                        <td>I20230717001</td>
+                                        <td>供应商B</td>
+                                        <td>2023-07-17</td>
+                                        <td>钱七</td>
+                                        <td>4</td>
+                                        <td>180</td>
+                                        <td>¥76,440</td>
+                                        <td><span class="badge badge-danger">已取消</span></td>
+                                        <td>
+                                            <div class="flex gap-2">
+                                                <button class="btn btn-sm btn-outline">
+                                                    <i class="fa fa-eye"></i>
+                                                </button>
+                                            </div>
+                                        </td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                        <div class="flex items-center justify-between mt-4">
+                            <div class="text-sm text-gray-500">
+                                显示 1 至 5，共 42 条记录
+                            </div>
+                            <div class="flex gap-2">
+                                <button class="btn btn-sm btn-outline" disabled="">
+                                    <i class="fa fa-chevron-left"></i>
+                                </button>
+                                <button class="btn btn-sm btn-primary">1</button>
+                                <button class="btn btn-sm btn-outline">2</button>
+                                <button class="btn btn-sm btn-outline">3</button>
+                                <button class="btn btn-sm btn-outline">...</button>
+                                <button class="btn btn-sm btn-outline">9</button>
+                                <button class="btn btn-sm btn-outline">
+                                    <i class="fa fa-chevron-right"></i>
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 出库管理页面 -->
+                <div id="outbound-page" class="page hidden">
+                    <div class="mb-6 flex flex-col md:flex-row md:items-center md:justify-between gap-4">
+                        <div>
+                            <h2 class="text-2xl font-bold text-gray-900 mb-2">出库管理</h2>
+                            <p class="text-gray-500">管理所有出库记录，包括创建新出库单和查看历史记录。</p>
+                        </div>
+                        <button id="add-outbound-btn" class="btn btn-primary">
+                            <i class="fa fa-plus"></i>
+                            <span>创建出库单</span>
+                        </button>
+                    </div>
+
+                    <!-- 筛选和搜索 -->
+                    <div class="card mb-6">
+                        <div class="grid grid-cols-1 md:grid-cols-4 gap-4">
+                            <div>
+                                <label class="form-label">出库单号</label>
+                                <input type="text" class="input-field" placeholder="输入出库单号">
+                            </div>
+                            <div>
+                                <label class="form-label">客户</label>
+                                <select class="input-field">
+                                    <option value="">全部客户</option>
+                                    <option value="customer1">客户A</option>
+                                    <option value="customer2">客户B</option>
+                                    <option value="customer3">客户C</option>
+                                </select>
+                            </div>
+                            <div>
+                                <label class="form-label">日期范围</label>
+                                <input type="date" class="input-field">
+                            </div>
+                            <div class="flex items-end">
+                                <button class="btn btn-primary w-full">
+                                    <i class="fa fa-search"></i>
+                                    <span>搜索</span>
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- 出库单列表 -->
+                    <div class="card">
+                        <div class="overflow-x-auto">
+                            <table class="data-table">
+                                <thead>
+                                    <tr>
+                                        <th>出库单号</th>
+                                        <th>客户</th>
+                                        <th>出库日期</th>
+                                        <th>操作员</th>
+                                        <th>货物种类</th>
+                                        <th>总数量</th>
+                                        <th>总金额</th>
+                                        <th>状态</th>
+                                        <th>操作</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    <tr>
+                                        <td>O20230720001</td>
+                                        <td>客户A</td>
+                                        <td>2023-07-20</td>
+                                        <td>李四</td>
+                                        <td>2</td>
+                                        <td>40</td>
+                                        <td>¥59,980</td>
+                                        <td><span class="badge badge-success">已完成</span></td>
+                                        <td>
+                                            <div class="flex gap-2">
+                                                <button class="btn btn-sm btn-outline">
+                                                    <i class="fa fa-eye"></i>
+                                                </button>
+                                                <button class="btn btn-sm btn-outline">
+                                                    <i class="fa fa-print"></i>
+                                                </button>
+                                            </div>
+                                        </td>
+                                    </tr>
+                                    <tr>
+                                        <td>O20230719001</td>
+                                        <td>客户B</td>
+                                        <td>2023-07-19</td>
+                                        <td>钱七</td>
+                                        <td>1</td>
+                                        <td>30</td>
+                                        <td>¥104,970</td>
+                                        <td><span class="badge badge-danger">已取消</span></td>
+                                        <td>
+                                            <div class="flex gap-2">
+                                                <button class="btn btn-sm btn-outline">
+                                                    <i class="fa fa-eye"></i>
+                                                </button>
+                                            </div>
+                                        </td>
+                                    </tr>
+                                    <tr>
+                                        <td>O20230718001</td>
+                                        <td>客户C</td>
+                                        <td>2023-07-18</td>
+                                        <td>王五</td>
+                                        <td>3</td>
+                                        <td>75</td>
+                                        <td>¥36,450</td>
+                                        <td><span class="badge badge-success">已完成</span></td>
+                                        <td>
+                                            <div class="flex gap-2">
+                                                <button class="btn btn-sm btn-outline">
+                                                    <i class="fa fa-eye"></i>
+                                                </button>
+                                                <button class="btn btn-sm btn-outline">
+                                                    <i class="fa fa-print"></i>
+                                                </button>
+                                            </div>
+                                        </td>
+                                    </tr>
+                                    <tr>
+                                        <td>O20230717001</td>
+                                        <td>客户A</td>
+                                        <td>2023-07-17</td>
+                                        <td>张三</td>
+                                        <td>2</td>
+                                        <td>50</td>
+                                        <td>¥49,950</td>
+                                        <td><span class="badge badge-success">已完成</span></td>
+                                        <td>
+                                            <div class="flex gap-2">
+                                                <button class="btn btn-sm btn-outline">
+                                                    <i class="fa fa-eye"></i>
+                                                </button>
+                                                <button class="btn btn-sm btn-outline">
+                                                    <i class="fa fa-print"></i>
+                                                </button>
+                                            </div>
+                                        </td>
+                                    </tr>
+                                    <tr>
+                                        <td>O20230716001</td>
+                                        <td>客户B</td>
+                                        <td>2023-07-16</td>
+                                        <td>赵六</td>
+                                        <td>4</td>
+                                        <td>90</td>
+                                        <td>¥78,360</td>
+                                        <td><span class="badge badge-warning">进行中</span></td>
+                                        <td>
+                                            <div class="flex gap-2">
+                                                <button class="btn btn-sm btn-outline">
+                                                    <i class="fa fa-eye"></i>
+                                                </button>
+                                                <button class="btn btn-sm btn-outline">
+                                                    <i class="fa fa-edit"></i>
+                                                </button>
+                                                <button class="btn btn-sm btn-outline text-red-600">
+                                                    <i class="fa fa-times"></i>
+                                                </button>
+                                            </div>
+                                        </td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                        <div class="flex items-center justify-between mt-4">
+                            <div class="text-sm text-gray-500">
+                                显示 1 至 5，共 38 条记录
+                            </div>
+                            <div class="flex gap-2">
+                                <button class="btn btn-sm btn-outline" disabled="">
+                                    <i class="fa fa-chevron-left"></i>
+                                </button>
+                                <button class="btn btn-sm btn-primary">1</button>
+                                <button class="btn btn-sm btn-outline">2</button>
+                                <button class="btn btn-sm btn-outline">3</button>
+                                <button class="btn btn-sm btn-outline">...</button>
+                                <button class="btn btn-sm btn-outline">8</button>
+                                <button class="btn btn-sm btn-outline">
+                                    <i class="fa fa-chevron-right"></i>
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 库存管理页面 -->
+                <div id="inventory-page" class="page hidden">
+                    <div class="mb-6 flex flex flex-col md:flex-row md:items-center md:justify-between gap-4">
+                        <div>
+                            <h2 class="text-2xl font-bold text-gray-900 mb-2">库存管理</h2>
+                            <p class="text-gray-500">管理当前库存，包括库存盘点和库存预警。</p>
+                        </div>
+                        <div class="flex gap-3">
+                            <button class="btn btn-outline">
+                                <i class="fa fa-download"></i>
+                                <span>导出报表</span>
+                            </button>
+                            <button class="btn btn-primary">
+                                <i class="fa fa-refresh"></i>
+                                <span>库存盘点</span>
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- 库存概览 -->
+                    <div class="grid grid-cols-1 md:grid-cols-3 gap-4 mb-6">
+                        <div class="card">
+                            <div class="flex items-center justify-between">
+                                <div>
+                                    <p class="text-sm font-medium text-gray-500">总库存价值</p>
+                                    <p class="text-2xl font-bold text-gray-900">¥1,258,690</p>
+                                </div>
+                                <div class="w-12 h-12 rounded-full bg-blue-100 text-blue-600 flex items-center justify-center">
+                                    <i class="fa fa-money"></i>
+                                </div>
+                            </div>
+                            <div class="mt-4">
+                                <div class="flex items-center justify-between text-sm">
+                                    <span>较上月</span>
+                                    <span class="text-green-600 flex items-center">
+                                        <i class="fa fa-arrow-up mr-1"></i>
+                                        8.2%
+                                    </span>
+                                </div>
+                                <div class="progress-bar mt-2">
+                                    <div class="progress-value bg-blue-600" style="width: 85%"></div>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="card">
+                            <div class="flex items-center justify-between">
+                                <div>
+                                    <p class="text-sm font-medium text-gray-500">库存预警</p>
+                                    <p class="text-2xl font-bold text-gray-900">12 项</p>
+                                </div>
+                                <div class="w-12 h-12 rounded-full bg-yellow-100 text-yellow-600 flex items-center justify-center">
+                                    <i class="fa fa-exclamation-triangle"></i>
+                                </div>
+                            </div>
+                            <div class="mt-4">
+                                <div class="flex items-center justify-between text-sm">
+                                    <span>较上周</span>
+                                    <span class="text-red-600 flex items-center">
+                                        <i class="fa fa-arrow-up mr-1"></i>
+                                        2 项
+                                    </span>
+                                </div>
+                                <div class="progress-bar mt-2">
+                                    <div class="progress-value bg-yellow-500" style="width: 65%"></div>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="card">
+                            <div class="flex items-center justify-between">
+                                <div>
+                                    <p class="text-sm font-medium text-gray-500">库存周转率</p>
+                                    <p class="text-2xl font-bold text-gray-900">4.8 次/月</p>
+                                </div>
+                                <div class="w-12 h-12 rounded-full bg-green-100 text-green-600 flex items-center justify-center">
+                                    <i class="fa fa-refresh"></i>
+                                </div>
+                            </div>
+                            <div class="mt-4">
+                                <div class="flex items-center justify-between text-sm">
+                                    <span>较上月</span>
+                                    <span class="text-green-600 flex items-center">
+                                        <i class="fa fa-arrow-up mr-1"></i>
+                                        0.3 次
+                                    </span>
+                                </div>
+                                <div class="progress-bar mt-2">
+                                    <div class="progress-value bg-green-500" style="width: 75%"></div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- 库存预警 -->
+                    <div class="card mb-6">
+                        <div class="flex items-center justify-between mb-4">
+                            <h3 class="text-lg font-semibold text-gray-900">库存预警</h3>
+                            <a href="#" class="text-sm text-primary hover:underline">查看全部</a>
+                        </div>
+                        <div class="overflow-x-auto">
+                            <table class="data-table">
+                                <thead>
+                                    <tr>
+                                        <th>货物编号</th>
+                                        <th>货物名称</th>
+                                        <th>规格</th>
+                                        <th>当前库存</th>
+                                        <th>预警值</th>
+                                        <th>状态</th>
+                                        <th>操作</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    <tr>
+                                        <td>G005</td>
+                                        <td>显示器</td>
+                                        <td>27英寸 4K</td>
+                                        <td>15</td>
+                                        <td>20</td>
+                                        <td><span class="badge badge-warning">库存偏低</span></td>
+                                        <td>
+                                            <button class="btn btn-sm btn-primary">
+                                                <i class="fa fa-plus"></i>
+                                                <span>入库</span>
+                                            </button>
+                                        </td>
+                                    </tr>
+                                    <tr>
+                                        <td>G008</td>
+                                        <td>投影仪</td>
+                                        <td>高清投影仪</td>
+                                        <td>8</td>
+                                        <td>15</td>
+                                        <td><span class="badge badge-warning">库存偏低</span></td>
+                                        <td>
+                                            <button class="btn btn-sm btn-primary">
+                                                <i class="fa fa-plus"></i>
+                                                <span>入库</span>
+                                            </button>
+                                        </td>
+                                    </tr>
+                                    <tr>
+                                        <td>G012</td>
+                                        <td>服务器</td>
+                                        <td>高性能服务器</td>
+                                        <td>3</td>
+                                        <td>5</td>
+                                        <td><span class="badge badge-warning">库存偏低</span></td>
+                                        <td>
+                                            <button class="btn btn-sm btn-primary">
+                                                <i class="fa fa-plus"></i>
+                                                <span>入库</span>
+                                            </button>
+                                        </td>
+                                    </tr>
+                                    <tr>
+                                        <td>G015</td>
+                                        <td>交换机</td>
+                                        <td>24口千兆交换机</td>
+                                        <td>0</td>
+                                        <td>10</td>
+                                        <td><span class="badge badge-danger">库存不足</span></td>
+                                        <td>
+                                            <button class="btn btn-sm btn-primary">
+                                                <i class="fa fa-plus"></i>
+                                                <span>紧急入库</span>
+                                            </button>
+                                        </td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+
+                    <!-- 库存列表 -->
+                    <div class="card">
+                        <div class="flex items-center justify-between mb-4">
+                            <h3 class="text-lg font-semibold text-gray-900">库存列表</h3>
+                            <div class="flex gap-2">
+                                <div class="relative">
+                                    <input type="text" placeholder="搜索货物..." class="pl-10 pr-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent">
+                                    <i class="fa fa-search absolute left-3 top-3 text-gray-400"></i>
+                                </div>
+                                <select class="input-field">
+                                    <option value="">全部分类</option>
+                                    <option value="electronics">电子产品</option>
+                                    <option value="furniture">家具</option>
+                                    <option value="clothing">服装</option>
+                                    <option value="food">食品</option>
+                                </select>
+                            </div>
+                        </div>
+                        <div class="overflow-x-auto">
+                            <table class="data-table">
+                                <thead>
+                                    <tr>
+                                        <th>货物编号</th>
+                                        <th>货物名称</th>
+                                        <th>规格</th>
+                                        <th>分类</th>
+                                        <th>单位</th>
+                                        <th>单价</th>
+                                        <th>当前库存</th>
+                                        <th>库存价值</th>
+                                        <th>最后更新</th>
+                                        <th>操作</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    <tr>
+                                        <td>G001</td>
+                                        <td>笔记本电脑</td>
+                                        <td>15.6英寸 i7 16GB 512GB</td>
+                                        <td>电子产品</td>
+                                        <td>台</td>
+                                        <td>¥6,999</td>
+                                        <td>120</td>
+                                        <td>¥839,880</td>
+                                        <td>2023-07-21</td>
+                                        <td>
+                                            <div class="flex gap-2">
+                                                <button class="btn btn-sm btn-primary">
+                                                    <i class="fa fa-sign-in"></i>
+                                                </button>
+                                                <button class="btn btn-sm btn-secondary">
+                                                    <i class="fa fa-sign-out"></i>
+                                                </button>
+                                            </div>
+                                        </td>
+                                    </tr>
+                                    <tr>
+                                        <td>G002</td>
+                                        <td>打印机</td>
+                                        <td>彩色激光打印机</td>
+                                        <td>电子产品</td>
+                                        <td>台</td>
+                                        <td>¥2,499</td>
+                                        <td>45</td>
+                                        <td>¥112,455</td>
+                                        <td>2023-07-20</td>
+                                        <td>
+                                            <div class="flex gap-2">
+                                                <button class="btn btn-sm btn-primary">
+                                                    <i class="fa fa-sign-in"></i>
+                                                </button>
+                                                <button class="btn btn-sm btn-secondary">
+                                                    <i class="fa fa-sign-out"></i>
+                                                </button>
+                                            </div>
+                                        </td>
+                                    </tr>
+                                    <tr>
+                                        <td>G003</td>
+                                        <td>鼠标</td>
+                                        <td>无线鼠标</td>
+                                        <td>电子产品</td>
+                                        <td>个</td>
+                                        <td>¥99</td>
+                                        <td>150</td>
+                                        <td>¥14,850</td>
+                                        <td>2023-07-19</td>
+                                        <td>
+                                            <div class="flex gap-2">
+                                                <button class="btn btn-sm btn-primary">
+                                                    <i class="fa fa-sign-in"></i>
+                                                </button>
+                                                <button class="btn btn-sm btn-secondary">
+                                                    <i class="fa fa-sign-out"></i>
+                                                </button>
+                                            </div>
+                                        </td>
+                                    </tr>
+                                    <tr>
+                                        <td>G004</td>
+                                        <td>键盘</td>
+                                        <td>机械键盘</td>
+                                        <td>电子产品</td>
+                                        <td>个</td>
+                                        <td>¥299</td>
+                                        <td>85</td>
+                                        <td>¥25,415</td>
+                                        <td>2023-07-18</td>
+                                        <td>
+                                            <div class="flex gap-2">
+                                                <button class="btn btn-sm btn-primary">
+                                                    <i class="fa fa-sign-in"></i>
+                                                </button>
+                                                <button class="btn btn-sm btn-secondary">
+                                                    <i class="fa fa-sign-out"></i>
+                                                </button>
+                                            </div>
+                                        </td>
+                                    </tr>
+                                    <tr>
+                                        <td>G005</td>
+                                        <td>显示器</td>
+                                        <td>27英寸 4K</td>
+                                        <td>电子产品</td>
+                                        <td>台</td>
+                                        <td>¥3,499</td>
+                                        <td>15</td>
+                                        <td>¥52,485</td>
+                                        <td>2023-07-17</td>
+                                        <td>
+                                            <div class="flex gap-2">
+                                                <button class="btn btn-sm btn-primary">
+                                                    <i class="fa fa-sign-in"></i>
+                                                </button>
+                                                <button class="btn btn-sm btn-secondary">
+                                                    <i class="fa fa-sign-out"></i>
+                                                </button>
+                                            </div>
+                                        </td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                        <div class="flex items-center justify-between mt-4">
+                            <div class="text-sm text-gray-500">
+                                显示 1 至 5，共 128 条记录
+                            </div>
+                            <div class="flex gap-2">
+                                <button class="btn btn-sm btn-outline" disabled="">
+                                    <i class="fa fa-chevron-left"></i>
+                                </button>
+                                <button class="btn btn-sm btn-primary">1</button>
+                                <button class="btn btn-sm btn-outline">2</button>
+                                <button class="btn btn-sm btn-outline">3</button>
+                                <button class="btn btn-sm btn-outline">...</button>
+                                <button class="btn btn-sm btn-outline">26</button>
+                                <button class="btn btn-sm btn-outline">
+                                    <i class="fa fa-chevron-right"></i>
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 供应商管理页面 -->
+                <div id="suppliers-page" class="page hidden">
+                    <div class="mb-6 flex flex-col md:flex-row md:items-center md:justify-between gap-4">
+                        <div>
+                            <h2 class="text-2xl font-bold text-gray-900 mb-2">供应商管理</h2>
+                            <p class="text-gray-500">管理所有供应商信息，包括添加、编辑和删除。</p>
+                        </div>
+                        <button id="add-supplier-btn" class="btn btn-primary">
+                            <i class="fa fa-plus"></i>
+                            <span>添加供应商</span>
+                        </button>
+                    </div>
+
+                    <!-- 筛选和搜索 -->
+                    <div class="card mb-6">
+                        <div class="grid grid-cols-1 md:grid-cols-4 gap-4">
+                            <div>
+                                <label class="form-label">供应商名称</label>
+                                <input type="text" class="input-field" placeholder="输入供应商名称">
+                            </div>
+                            <div>
+                                <label class="form-label">联系人</label>
+                                <input type="text" class="input-field" placeholder="输入联系人">
+                            </div>
+                            <div>
+                                <label class="form-label">联系电话</label>
+                                <input type="text" class="input-field" placeholder="输入联系电话">
+                            </div>
+                            <div class="flex items-end">
+                                <button class="btn btn-primary w-full">
+                                    <i class="fa fa-search"></i>
+                                    <span>搜索</span>
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- 供应商列表 -->
+                    <div class="card">
+                        <div class="overflow-x-auto">
+                            <table class="data-table">
+                                <thead>
+                                    <tr>
+                                        <th>供应商编号</th>
+                                        <th>供应商名称</th>
+                                        <th>联系人</th>
+                                        <th>联系电话</th>
+                                        <th>地址</th>
+                                        <th>合作次数</th>
+                                        <th>最近合作</th>
+                                        <th>状态</th>
+                                        <th>操作</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    <tr>
+                                        <td>S001</td>
+                                        <td>供应商A</td>
+                                        <td>张经理</td>
+                                        <td>13800138001</td>
+                                        <td>北京市海淀区中关村大街1号</td>
+                                        <td>28</td>
+                                        <td>2023-07-21</td>
+                                        <td><span class="badge badge-success">合作中</span></td>
+                                        <td>
+                                            <div class="flex gap-2">
+                                                <button class="btn btn-sm btn-outline">
+                                                    <i class="fa fa-eye"></i>
+                                                </button>
+                                                <button class="btn btn-sm btn-outline">
+                                                    <i class="fa fa-edit"></i>
+                                                </button>
+                                                <button class="btn btn-sm btn-outline text-red-600">
+                                                    <i class="fa fa-trash"></i>
+                                                </button>
+                                            </div>
+                                        </td>
+                                    </tr>
+                                    <tr>
+                                        <td>S002</td>
+                                        <td>供应商B</td>
+                                        <td>李经理</td>
+                                        <td>13900139002</td>
+                                        <td>上海市浦东新区张江高科技园区</td>
+                                        <td>15</td>
+                                        <td>2023-07-20</td>
+                                        <td><span class="badge badge-success">合作中</span></td>
+                                        <td>
+                                            <div class="flex gap-2">
+                                                <button class="btn btn-sm btn-outline">
+                                                    <i class="fa fa-eye"></i>
+                                                </button>
+                                                <button class="btn btn-sm btn-outline">
+                                                    <i class="fa fa-edit"></i>
+                                                </button>
+                                                <button class="btn btn-sm btn-outline text-red-600">
+                                                    <i class="fa fa-trash"></i>
+                                                </button>
+                                            </div>
+                                        </td>
+                                    </tr>
+                                    <tr>
+                                        <td>S003</td>
+                                        <td>供应商C</td>
+                                        <td>王经理</td>
+                                        <td>13700137003</td>
+                                        <td>广州市天河区珠江新城</td>
+                                        <td>22</td>
+                                        <td>2023-07-19</td>
+                                        <td><span class="badge badge-success">合作中</span></td>
+                                        <td>
+                                            <div class="flex gap-2">
+                                                <button class="btn btn-sm btn-outline">
+                                                    <i class="fa fa-eye"></i>
+                                                </button>
+                                                <button class="btn btn-sm btn-outline">
+                                                    <i class="fa fa-edit"></i>
+                                                </button>
+                                                <button class="btn btn-sm btn-outline text-red-600">
+                                                    <i class="fa fa-trash"></i>
+                                                </button>
+                                            </div>
+                                        </td>
+                                    </tr>
+                                    <tr>
+                                        <td>S004</td>
+                                        <td>供应商D</td>
+                                        <td>赵经理</td>
+                                        <td>13600136004</td>
+                                        <td>深圳市南山区科技园</td>
+                                        <td>8</td>
+                                        <td>2023-06-15</td>
+                                        <td><span class="badge badge-warning">暂停合作</span></td>
+                                        <td>
+                                            <div class="flex gap-2">
+                                                <button class="btn btn-sm btn-outline">
+                                                    <i class="fa fa-eye"></i>
+                                                </button>
+                                                <button class="btn btn-sm btn-outline">
+                                                    <i class="fa fa-edit"></i>
+                                                </button>
+                                                <button class="btn btn-sm btn-outline text-red-600">
+                                                    <i class="fa fa-trash"></i>
+                                                </button>
+                                            </div>
+                                        </td>
+                                    </tr>
+                                    <tr>
+                                        <td>S005</td>
+                                        <td>供应商E</td>
+                                        <td>钱经理</td>
+                                        <td>13500135005</td>
+                                        <td>成都市高新区天府软件园</td>
+                                        <td>0</td>
+                                        <td>-</td>
+                                        <td><span class="badge badge-info">新供应商</span></td>
+                                        <td>
+                                            <div class="flex gap-2">
+                                                <button class="btn btn-sm btn-outline">
+                                                    <i class="fa fa-eye"></i>
+                                                </button>
+                                                <button class="btn btn-sm btn-outline">
+                                                    <i class="fa fa-edit"></i>
+                                                </button>
+                                                <button class="btn btn-sm btn-outline text-red-600">
+                                                    <i class="fa fa-trash"></i>
+                                                </button>
+                                            </div>
+                                        </td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                        <div class="flex items-center justify-between mt-4">
+                            <div class="text-sm text-gray-500">
+                                显示 1 至 5，共 23 条记录
+                            </div>
+                            <div class="flex gap-2">
+                                <button class="btn btn-sm btn-outline" disabled="">
+                                    <i class="fa fa-chevron-left"></i>
+                                </button>
+                                <button class="btn btn-sm btn-primary">1</button>
+                                <button class="btn btn-sm btn-outline">2</button>
+                                <button class="btn btn-sm btn-outline">3</button>
+                                <button class="btn btn-sm btn-outline">...</button>
+                                <button class="btn btn-sm btn-outline">5</button>
+                                <button class="btn btn-sm btn-outline">
+                                    <i class="fa fa-chevron-right"></i>
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 客户管理页面 -->
+                <div id="customers-page" class="page hidden">
+                    <div class="mb-6 flex flex-col md:flex-row md:items-center md:justify-between gap-4">
+                        <div>
+                            <h2 class="text-2xl font-bold text-gray-900 mb-2">客户管理</h2>
+                            <p class="text-gray-500">管理所有客户信息，包括添加、编辑和删除。</p>
+                        </div>
+                        <button id="add-customer-btn" class="btn btn-primary">
+                            <i class="fa fa-plus"></i>
+                            <span>添加客户</span>
+                        </button>
+                    </div>
+
+                    <!-- 筛选和搜索 -->
+                    <div class="card mb-6">
+                        <div class="grid grid-cols-1 md:grid-cols-4 gap-4">
+                            <div>
+                                <label class="form-label">客户名称</label>
+                                <input type="text" class="input-field" placeholder="输入客户名称">
+                            </div>
+                            <div>
+                                <label class="form-label">联系人</label>
+                                <input type="text" class="input-field" placeholder="输入联系人">
+                            </div>
+                            <div>
+                                <label class="form-label">联系电话</label>
+                                <input type="text" class="input-field" placeholder="输入联系电话">
+                            </div>
+                            <div class="flex items-end">
+                                <button class="btn btn-primary w-full">
+                                    <i class="fa fa-search"></i>
+                                    <span>搜索</span>
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- 客户列表 -->
+                    <div class="card">
+                        <div class="overflow-x-auto">
+                            <table class="data-table">
+                                <thead>
+                                    <tr>
+                                        <th>客户编号</th>
+                                        <th>客户名称</th>
+                                        <th>联系人</th>
+                                        <th>联系电话</th>
+                                        <th>地址</th>
+                                        <th>交易次数</th>
+                                        <th>最近交易</th>
+                                        <th>状态</th>
+                                        <th>操作</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    <tr>
+                                        <td>C001</td>
+                                        <td>客户A</td>
+                                        <td>刘经理</td>
+                                        <td>13800138011</td>
+                                        <td>北京市朝阳区建国路88号</td>
+                                        <td>35</td>
+                                        <td>2023-07-20</td>
+                                        <td><span class="badge badge-success">活跃</span></td>
+                                        <td>
+                                            <div class="flex gap-2">
+                                                <button class="btn btn-sm btn-outline">
+                                                    <i class="fa fa-eye"></i>
+                                                </button>
+                                                <button class="btn btn-sm btn-outline">
+                                                    <i class="fa fa-edit"></i>
+                                                </button>
+                                                <button class="btn btn-sm btn-outline text-red-600">
+                                                    <i class="fa fa-trash"></i>
+                                                </button>
+                                            </div>
+                                        </td>
+                                    </tr>
+                                    <tr>
+                                        <td>C002</td>
+                                        <td>客户B</td>
+                                        <td>陈经理</td>
+                                        <td>13900139012</td>
+                                        <td>上海市静安区南京西路1266号</td>
+                                        <td>28</td>
+                                        <td>2023-07-19</td>
+                                        <td><span class="badge badge-success">活跃</span></td>
+                                        <td>
+                                            <div class="flex gap-2">
+                                                <button class="btn btn-sm btn-outline">
+                                                    <i class="fa fa-eye"></i>
+                                                </button>
+                                                <button class="btn btn-sm btn-outline">
+                                                    <i class="fa fa-edit"></i>
+                                                </button>
+                                                <button class="btn btn-sm btn-outline text-red-600">
+                                                    <i class="fa fa-trash"></i>
+                                                </button>
+                                            </div>
+                                        </td>
+                                    </tr>
+                                    <tr>
+                                        <td>C003</td>
+                                        <td>客户C</td>
+                                        <td>林经理</td>
+                                        <td>13700137013</td>
+                                        <td>广州市天河区体育西路123号</td>
+                                        <td>22</td>
+                                        <td>2023-07-18</td>
+                                        <td><span class="badge badge-success">活跃</span></td>
+                                        <td>
+                                            <div class="flex gap-2">
+                                                <button class="btn btn-sm btn-outline">
+                                                    <i class="fa fa-eye"></i>
+                                                </button>
+                                                <button class="btn btn-sm btn-outline">
+                                                    <i class="fa fa-edit"></i>
+                                                </button>
+                                                <button class="btn btn-sm btn-outline text-red-600">
+                                                    <i class="fa fa-trash"></i>
+                                                </button>
+                                            </div>
+                                        </td>
+                                    </tr>
+                                    <tr>
+                                        <td>C004</td>
+                                        <td>客户D</td>
+                                        <td>黄经理</td>
+                                        <td>13600136014</td>
+                                        <td>深圳市福田区福华三路</td>
+                                        <td>15</td>
+                                        <td>2023-06-25</td>
+                                        <td><span class="badge badge-warning">休眠</span></td>
+                                        <td>
+                                            <div class="flex gap-2">
+                                                <button class="btn btn-sm btn-outline">
+                                                    <i class="fa fa-eye"></i>
+                                                </button>
+                                                <button class="btn btn-sm btn-outline">
+                                                    <i class="fa fa-edit"></i>
+                                                </button>
+                                                <button class="btn btn-sm btn-outline text-red-600">
+                                                    <i class="fa fa-trash"></i>
+                                                </button>
+                                            </div>
+                                        </td>
+                                    </tr>
+                                    <tr>
+                                        <td>C005</td>
+                                        <td>客户E</td>
+                                        <td>周经理</td>
+                                        <td>13500135015</td>
+                                        <td>杭州市西湖区西溪路</td>
+                                        <td>5</td>
+                                        <td>2023-05-10</td>
+                                        <td><span class="badge badge-warning">休眠</span></td>
+                                        <td>
+                                            <div class="flex gap-2">
+                                                <button class="btn btn-sm btn-outline">
+                                                    <i class="fa fa-eye"></i>
+                                                </button>
+                                                <button class="btn btn-sm btn-outline">
+                                                    <i class="fa fa-edit"></i>
+                                                </button>
+                                                <button class="btn btn-sm btn-outline text-red-600">
+                                                    <i class="fa fa-trash"></i>
+                                                </button>
+                                            </div>
+                                        </td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                        <div class="flex items-center justify-between mt-4">
+                            <div class="text-sm text-gray-500">
+                                显示 1 至 5，共 32 条记录
+                            </div>
+                            <div class="flex gap-2">
+                                <button class="btn btn-sm btn-outline" disabled="">
+                                    <i class="fa fa-chevron-left"></i>
+                                </button>
+                                <button class="btn btn-sm btn-primary">1</button>
+                                <button class="btn btn-sm btn-outline">2</button>
+                                <button class="btn btn-sm btn-outline">3</button>
+                                <button class="btn btn-sm btn-outline">...</button>
+                                <button class="btn btn-sm btn-outline">7</button>
+                                <button class="btn btn-sm btn-outline">
+                                    <i class="fa fa-chevron-right"></i>
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 智能库存预测页面 -->
+                <div id="prediction-page" class="page hidden">
+                    <div class="mb-6">
+                        <h2 class="text-2xl font-bold text-gray-900 mb-2">智能库存预测</h2>
+                        <p class="text-gray-500">基于历史数据和季节性变化，AI预测未来库存需求。</p>
+                    </div>
+
+                    <!-- 预测设置 -->
+                    <div class="card mb-6">
+                        <div class="grid grid-cols-1 md:grid-cols-4 gap-4">
+                            <div>
+                                <label class="form-label">货物</label>
+                                <select class="input-field">
+                                    <option value="">选择货物</option>
+                                    <option value="G001">笔记本电脑</option>
+                                    <option value="G002">打印机</option>
+                                    <option value="G003">鼠标</option>
+                                    <option value="G004">键盘</option>
+                                    <option value="G005">显示器</option>
+                                </select>
+                            </div>
+                            <div>
+                                <label class="form-label">预测周期</label>
+                                <select class="input-field">
+                                    <option value="7">7天</option>
+                                    <option value="14">14天</option>
+                                    <option value="30" selected="">30天</option>
+                                    <option value="90">90天</option>
+                                    <option value="180">180天</option>
+                                </select>
+                            </div>
+                            <div>
+                                <label class="form-label">考虑季节性</label>
+                                <select class="input-field">
+                                    <option value="yes" selected="">是</option>
+                                    <option value="no">否</option>
+                                </select>
+                            </div>
+                            <div class="flex items-end">
+                                <button class="btn btn-primary w-full">
+                                    <i class="fa fa-line-chart"></i>
+                                    <span>生成预测</span>
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- 预测结果 -->
+                    <div class="card mb-6">
+                        <div class="flex items-center justify-between mb-4">
+                            <h3 class="text-lg font-semibold text-gray-900">库存预测结果 - 笔记本电脑</h3>
+                            <div class="flex gap-2">
+                                <button class="btn btn-sm btn-outline">
+                                    <i class="fa fa-download"></i>
+                                    <span>导出</span>
+                                </button>
+                                <button class="btn btn-sm btn-outline">
+                                    <i class="fa fa-refresh"></i>
+                                    <span>刷新</span>
+                                </button>
+                            </div>
+                        </div>
+                        <div class="chart-container">
+                            <img src="https://p3-flow-imagex-sign.byteimg.com/tos-cn-i-a9rns2rl98/rc/pc/super_tool/50f2e7100034499991d45414c02fed3b~tplv-a9rns2rl98-image.image?rcl=2025110321120186577DFAE914D2015F56&amp;rk3s=8e244e95&amp;rrcfp=f06b921b&amp;x-expires=1764767582&amp;x-signature=sW%2BfJDl1L4XD%2FMZQKw1RdB18KQc%3D" alt="AI库存预测图表" class="w-full h-full object-contain">
+                        </div>
+                        <div class="mt-4 grid grid-cols-1 md:grid-cols-3 gap-4">
+                            <div class="bg-blue-50 p-4 rounded-lg">
+                                <p class="text-sm font-medium text-gray-500">当前库存</p>
+                                <p class="text-2xl font-bold text-gray-900">120 台</p>
+                            </div>
+                            <div class="bg-green-50 p-4 rounded-lg">
+                                <p class="text-sm font-medium text-gray-500">预计需求（30天）</p>
+                                <p class="text-2xl font-bold text-gray-900">85 台</p>
+                            </div>
+                            <div class="bg-yellow-50 p-4 rounded-lg">
+                                <p class="text-sm font-medium text-gray-500">建议入库量</p>
+                                <p class="text-2xl font-bold text-gray-900">50 台</p>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- 预测分析 -->
+                    <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                        <div class="card">
+                            <h3 class="text-lg font-semibold text-gray-900 mb-4">预测分析</h3>
+                            <div class="space-y-4">
+                                <div>
+                                    <h4 class="text-md font-medium text-gray-700 mb-2">需求趋势</h4>
+                                    <p class="text-gray-600">根据历史数据分析，笔记本电脑的需求在过去3个月呈现稳定增长趋势，月增长率约为5%。预计未来30天需求将继续保持这一趋势。</p>
+                                </div>
+                                <div>
+                                    <h4 class="text-md font-medium text-gray-700 mb-2">季节性因素</h4>
+                                    <p class="text-gray-600">考虑到即将到来的开学季，预计笔记本电脑需求将比平时增加约15%。建议提前备货以应对季节性需求增长。</p>
+                                </div>
+                                <div>
+                                    <h4 class="text-md font-medium text-gray-700 mb-2">库存健康度</h4>
+                                    <p class="text-gray-600">当前库存水平为120台，预计30天后将剩余35台，低于安全库存阈值（50台）。建议在未来7-10天内补充50台库存。</p>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="card">
+                            <h3 class="text-lg font-semibold text-gray-900 mb-4">预测准确率</h3>
+                            <div class="space-y-4">
+                                <div>
+                                    <div class="flex items-center justify-between mb-1">
+                                        <span class="text-sm font-medium text-gray-700">7天预测</span>
+                                        <span class="text-sm font-medium text-gray-700">92%</span>
+                                    </div>
+                                    <div class="progress-bar">
+                                        <div class="progress-value bg-green-500" style="width: 92%"></div>
+                                    </div>
+                                </div>
+                                <div>
+                                    <div class="flex items-center justify-between mb-1">
+                                        <span class="text-sm font-medium text-gray-700">14天预测</span>
+                                        <span class="text-sm font-medium text-gray-700">85%</span>
+                                    </div>
+                                    <div class="progress-bar">
+                                        <div class="progress-value bg-green-500" style="width: 85%"></div>
+                                    </div>
+                                </div>
+                                <div>
+                                    <div class="flex items-center justify-between mb-1">
+                                        <span class="text-sm font-medium text-gray-700">30天预测</span>
+                                        <span class="text-sm font-medium text-gray-700">78%</span>
+                                    </div>
+                                    <div class="progress-bar">
+                                        <div class="progress-value bg-yellow-500" style="width: 78%"></div>
+                                    </div>
+                                </div>
+                                <div>
+                                    <div class="flex items-center justify-between mb-1">
+                                        <span class="text-sm font-medium text-gray-700">90天预测</span>
+                                        <span class="text-sm font-medium text-gray-700">65%</span>
+                                    </div>
+                                    <div class="progress-bar">
+                                        <div class="progress-value bg-yellow-500" style="width: 65%"></div>
+                                    </div>
+                                </div>
+                                <div>
+                                    <div class="flex items-center justify-between mb-1">
+                                        <span class="text-sm font-medium text-gray-700">180天预测</span>
+                                        <span class="text-sm font-medium text-gray-700">52%</span>
+                                    </div>
+                                    <div class="progress-bar">
+                                        <div class="progress-value bg-red-500" style="width: 52%"></div>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="mt-4 text-sm text-gray-500">
+                                <p>预测准确率基于过去6个月的历史数据与实际需求对比计算得出。</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 系统设置页面 -->
+                <div id="settings-page" class="page hidden">
+                    <div class="mb-6">
+                        <h2 class="text-2xl font-bold text-gray-900 mb-2">系统设置</h2>
+                        <p class="text-gray-500">管理系统参数和用户设置。</p>
+                    </div>
+
+                    <!-- 设置选项卡 -->
+                    <div class="bg-white rounded-xl shadow-card overflow-hidden">
+                        <div class="border-b border-gray-200">
+                            <div class="flex">
+                                <button class="tab active" data-tab="general">通用设置</button>
+                                <button class="tab" data-tab="inventory">库存设置</button>
+                                <button class="tab" data-tab="user">用户设置</button>
+                                <button class="tab" data-tab="notifications">通知设置</button>
+                            </div>
+                        </div>
+
+                        <!-- 通用设置 -->
+                        <div id="general-tab" class="tab-content p-6 active">
+                            <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                                <div>
+                                    <h3 class="text-lg font-semibold text-gray-900 mb-4">基本信息</h3>
+                                    <div class="space-y-4">
+                                        <div class="form-group">
+                                            <label class="form-label">公司名称</label>
+                                            <input type="text" class="input-field" value="某某科技有限公司">
+                                        </div>
+                                        <div class="form-group">
+                                            <label class="form-label">系统名称</label>
+                                            <input type="text" class="input-field" value="仓库出入库管理系统">
+                                        </div>
+                                        <div class="form-group">
+                                            <label class="form-label">联系电话</label>
+                                            <input type="text" class="input-field" value="010-12345678">
+                                        </div>
+                                        <div class="form-group">
+                                            <label class="form-label">联系邮箱</label>
+                                            <input type="email" class="input-field" value="admin@example.com">
+                                        </div>
+                                    </div>
+                                </div>
+                                <div>
+                                    <h3 class="text-lg font-semibold text-gray-900 mb-4">系统参数</h3>
+                                    <div class="space-y-4">
+                                        <div class="form-group">
+                                            <label class="form-label">语言</label>
+                                            <select class="input-field">
+                                                <option value="zh-CN" selected="">简体中文</option>
+                                                <option value="en-US">English</option>
+                                            </select>
+                                        </div>
+                                        <div class="form-group">
+                                            <label class="form-label">时区</label>
+                                            <select class="input-field">
+                                                <option value="Asia/Shanghai" selected="">中国标准时间 (GMT+8)</option>
+                                                <option value="America/New_York">美国东部时间 (GMT-5)</option>
+                                                <option value="Europe/London">英国标准时间 (GMT+0)</option>
+                                            </select>
+                                        </div>
+                                        <div class="form-group">
+                                            <label class="form-label">日期格式</label>
+                                            <select class="input-field">
+                                                <option value="YYYY-MM-DD" selected="">YYYY-MM-DD</option>
+                                                <option value="DD/MM/YYYY">DD/MM/YYYY</option>
+                                                <option value="MM/DD/YYYY">MM/DD/YYYY</option>
+                                            </select>
+                                        </div>
+                                        <div class="form-group">
+                                            <label class="form-label">时间格式</label>
+                                            <select class="input-field">
+                                                <option value="24" selected="">24小时制</option>
+                                                <option value="12">12小时制</option>
+                                            </select>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="mt-6 flex justify-end">
+                                <button class="btn btn-outline">取消</button>
+                                <button class="btn btn-primary ml-3">保存设置</button>
+                            </div>
+                        </div>
+
+                        <!-- 库存设置 -->
+                        <div id="inventory-tab" class="tab-content p-6 hidden">
+                            <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                                <div>
+                                    <h3 class="text-lg font-semibold text-gray-900 mb-4">库存参数</h3>
+                                    <div class="space-y-4">
+                                        <div class="form-group">
+                                            <label class="form-label">默认安全库存系数</label>
+                                            <input type="number" class="input-field" value="0.2" step="0.01">
+                                            <p class="form-hint">安全库存 = 平均日需求量 × 安全库存系数</p>
+                                        </div>
+                                        <div class="form-group">
+                                            <label class="form-label">默认库单自动审核</label>
+                                            <div class="flex items-center gap-2">
+                                                <input type="checkbox" id="auto-approve-inbound" class="rounded text-primary focus:ring-primary">
+                                                <label for="auto-approve-inbound" class="text-sm text-gray-700">启用入库单自动审核</label>
+                                            </div>
+                                        </div>
+                                        <div class="form-group">
+                                            <label class="form-label">出库单自动审核</label>
+                                            <div class="flex items-center gap-2">
+                                                <input type="checkbox" id="auto-approve-outbound" class="rounded text-primary focus:ring-primary">
+                                                <label for="auto-approve-outbound" class="text-sm text-gray-700">启用出库单自动审核</label>
+                                            </div>
+                                        </div>
+                                        <div class="form-group">
+                                            <label class="form-label">库存预警通知</label>
+                                            <div class="flex items-center gap-2">
+                                                <input type="checkbox" id="inventory-alert" class="rounded text-primary focus:ring-primary" checked="">
+                                                <label for="inventory-alert" class="text-sm text-gray-700">启用库存预警通知</label>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                                <div>
+                                    <h3 class="text-lg font-semibold text-gray-900 mb-4">库存预警设置</h3>
+                                    <div class="space-y-4">
+                                        <div class="form-group">
+                                            <label class="form-label">库存不足阈值</label>
+                                            <input type="number" class="input-field" value="0" min="0">
+                                            <p class="form-hint">当库存数量小于等于此值时，触发库存不足预警</p>
+                                        </div>
+                                        <div class="form-group">
+                                            <label class="form-label">库存偏低阈值</label>
+                                            <input type="number" class="input-field" value="0.3" step="0.01">
+                                            <p class="form-hint">当库存数量小于等于安全库存的此百分比时，触发库存偏低预警</p>
+                                        </div>
+                                        <div class="form-group">
+                                            <label class="form-label">库存过高阈值</label>
+                                            <input type="number" class="input-field" value="2" step="0.01">
+                                            <p class="form-hint">当库存数量大于等于安全库存的此倍数时，触发库存过高预警</p>
+                                        </div>
+                                        <div class="form-group">
+                                            <label class="form-label">预警通知频率</label>
+                                            <select class="input-field">
+                                                <option value="daily">每日</option>
+                                                <option value="weekly" selected="">每周</option>
+                                                <option value="monthly">每月</option>
+                                            </select>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="mt-6 flex justify-end">
+                                <button class="btn btn-outline">取消</button>
+                                <button class="btn btn-primary ml-3">保存设置</button>
+                            </div>
+                        </div>
+
+                        <!-- 用户设置 -->
+                        <div id="user-tab" class="tab-content p-6 hidden">
+                            <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                                <div>
+                                    <h3 class="text-lg font-semibold text-gray-900 mb-4">用户信息</h3>
+                                    <div class="space-y-4">
+                                        <div class="form-group">
+                                            <label class="form-label">用户名</label>
+                                            <input type="text" class="input-field" value="admin" disabled="">
+                                        </div>
+                                        <div class="form-group">
+                                            <label class="form-label">姓名</label>
+                                            <input type="text" class="input-field" value="管理员">
+                                        </div>
+                                        <div class="form-group">
+                                            <label class="form-label">邮箱</label>
+                                            <input type="email" class="input-field" value="admin@example.com">
+                                        </div>
+                                        <div class="form-group">
+                                            <label class="form-label">手机号</label>
+                                            <input type="text" class="input-field" value="13800138000">
+                                        </div>
+                                    </div>
+                                </div>
+                                <div>
+                                    <h3 class="text-lg font-semibold text-gray-900 mb-4">密码设置</h3>
+                                    <div class="space-y-4">
+                                        <div class="form-group">
+                                            <label class="form-label">当前密码</label>
+                                            <input type="password" class="input-field" placeholder="输入当前密码">
+                                        </div>
+                                        <div class="form-group">
+                                            <label class="form-label">新密码</label>
+                                            <input type="password" class="input-field" placeholder="输入新密码">
+                                        </div>
+                                        <div class="form-group">
+                                            <label class="form-label">确认新密码</label>
+                                            <input type="password" class="input-field" placeholder="再次输入新密码">
+                                        </div>
+                                        <div class="form-group">
+                                            <label class="form-label">密码有效期</label>
+                                            <select class="input-field">
+                                                <option value="30">30天</option>
+                                                <option value="60">60天</option>
+                                                <option value="90" selected="">90天</option>
+                                                <option value="180">180天</option>
+                                                <option value="365">365天</option>
+                                                <option value="0">永不过期</option>
+                                            </select>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="mt-6 flex justify-end">
+                                <button class="btn btn-outline">取消</button>
+                                <button class="btn btn-primary ml-3">保存设置</button>
+                            </div>
+                        </div>
+
+                        <!-- 通知设置 -->
+                        <div id="notifications-tab" class="tab-content p-6 hidden">
+                            <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                                <div>
+                                    <h3 class="text-lg font-semibold text-gray-900 mb-4">系统通知</h3>
+                                    <div class="space-y-4">
+                                        <div class="form-group">
+                                            <div class="flex items-center justify-between">
+                                                <div class="flex items-center gap-2">
+                                                    <input type="checkbox" id="system-updates" class="rounded text-primary focus:ring-primary" checked="">
+                                                    <label for="system-updates" class="text-sm text-gray-700">系统更新通知</label>
+                                                </div>
+                                                <select class="input-field text-sm py-1">
+                                                    <option value="all" selected="">所有通知</option>
+                                                    <option value="important">仅重要通知</option>
+                                                    <option value="none">不接收</option>
+                                                </select>
+                                            </div>
+                                        </div>
+                                        <div class="form-group">
+                                            <div class="flex items-center justify-between">
+                                                <div class="flex items-center gap-2">
+                                                    <input type="checkbox" id="maintenance" class="rounded text-primary focus:ring-primary" checked="">
+                                                    <label for="maintenance" class="text-sm text-gray-700">系统维护通知</label>
+                                                </div>
+                                                <select class="input-field text-sm py-1">
+                                                    <option value="all" selected="">所有通知</option>
+                                                    <option value="important">仅重要通知</option>
+                                                    <option value="none">不接收</option>
+                                                </select>
+                                            </div>
+                                        </div>
+                                        <div class="form-group">
+                                            <div class="flex items-center justify-between">
+                                                <div class="flex items-center gap-2">
+                                                    <input type="checkbox" id="security" class="rounded text-primary focus:ring-primary" checked="">
+                                                    <label for="security" class="text-sm text-gray-700">安全警报</label>
+                                                </div>
+                                                <select class="input-field text-sm py-1">
+                                                    <option value="all" selected="">所有通知</option>
+                                                    <option value="important">仅重要通知</option>
+                                                    <option value="none">不接收</option>
+                                                </select>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                                <div>
+                                    <h3 class="text-lg font-semibold text-gray-900 mb-4">业务通知</h3>
+                                    <div class="space-y-4">
+                                        <div class="form-group">
+                                            <div class="flex items-center justify-between">
+                                                <div class="flex items-center gap-2">
+                                                    <input type="checkbox" id="inventory-alerts" class="rounded text-primary focus:ring-primary" checked="">
+                                                    <label for="inventory-alerts" class="text-sm text-gray-700">库存预警通知</label>
+                                                </div>
+                                                <select class="input-field text-sm py-1">
+                                                    <option value="all" selected="">所有通知</option>
+                                                    <option value="important">仅重要通知</option>
+                                                    <option value="none">不接收</option>
+                                                </select>
+                                            </div>
+                                        </div>
+                                        <div class="form-group">
+                                            <div class="flex items-center justify-between">
+                                                <div class="flex items-center gap-2">
+                                                    <input type="checkbox" id="order-notifications" class="rounded text-primary focus:ring-primary" checked="">
+                                                    <label for="order-notifications" class="text-sm text-gray-700">订单通知</label>
+                                                </div>
+                                                <select class="input-field text-sm py-1">
+                                                    <option value="all" selected="">所有通知</option>
+                                                    <option value="important">仅重要通知</option>
+                                                    <option value="none">不接收</option>
+                                                </select>
+                                            </div>
+                                        </div>
+                                        <div class="form-group">
+                                            <div class="flex items-center justify-between">
+                                                <div class="flex items-center gap-2">
+                                                    <input type="checkbox" id="approval-requests" class="rounded text-primary focus:ring-primary" checked="">
+                                                    <label for="approval-requests" class="text-sm text-gray-700">审批请求通知</label>
+                                                </div>
+                                                <select class="input-field text-sm py-1">
+                                                    <option value="all" selected="">所有通知</option>
+                                                    <option value="important">仅重要通知</option>
+                                                    <option value="none">不接收</option>
+                                                </select>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="mt-6">
+                                <h3 class="text-lg font-semibold text-gray-900 mb-4">通知方式</h3>
+                                <div class="space-y-4">
+                                    <div class="form-group">
+                                        <div class="flex items-center gap-2">
+                                            <input type="checkbox" id="in-app-notifications" class="rounded text-primary focus:ring-primary" checked="">
+                                            <label for="in-app-notifications" class="text-sm text-gray-700">系统内通知</label>
+                                        </div>
+                                    </div>
+                                    <div class="form-group">
+                                        <div class="flex items-center gap-2">
+                                            <input type="checkbox" id="email-notifications" class="rounded text-primary focus:ring-primary" checked="">
+                                            <label for="email-notifications" class="text-sm text-gray-700">邮件通知</label>
+                                        </div>
+                                        <input type="email" class="input-field mt-2" value="admin@example.com">
+                                    </div>
+                                    <div class="form-group">
+                                        <div class="flex items-center gap-2">
+                                            <input type="checkbox" id="sms-notifications" class="rounded text-primary focus:ring-primary">
+                                            <label for="sms-notifications" class="text-sm text-gray-700">短信通知</label>
+                                        </div>
+                                        <input type="text" class="input-field mt-2" placeholder="输入手机号">
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="mt-6 flex justify-end">
+                                <button class="btn btn-outline">取消</button>
+                                <button class="btn btn-primary ml-3">保存设置</button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </main>
+        </div>
+    </div>
+
+    <!-- 添加货物模态框 -->
+    <div id="add-goods-modal" class="modal">
+        <div class="modal-backdrop" id="add-goods-modal-backdrop"></div>
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3 class="text-lg font-semibold text-gray-900">添加货物</h3>
+                <button id="close-add-goods-modal" class="text-gray-400 hover:text-gray-500">
+                    <i class="fa fa-times"></i>
+                </button>
+            </div>
+            <div class="modal-body">
+                <div class="space-y-4">
+                    <div class="form-group">
+                        <label class="form-label">货物名称 <span class="text-red-500">*</span></label>
+                        <input type="text" class="input-field" placeholder="输入货物名称">
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">规格 <span class="text-red-500">*</span></label>
+                        <input type="text" class="input-field" placeholder="输入规格型号">
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">分类 <span class="text-red-500">*</span></label>
+                        <select class="input-field">
+                            <option value="">选择分类</option>
+                            <option value="electronics">电子产品</option>
+                            <option value="furniture">家具</option>
+                            <option value="clothing">服装</option>
+                            <option value="food">食品</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">单位 <span class="text-red-500">*</span></label>
+                        <input type="text" class="input-field" placeholder="输入单位">
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">单价 <span class="text-red-500">*</span></label>
+                        <input type="number" class="input-field" placeholder="输入单价" min="0" step="0.01">
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">供应商</label>
+                        <select class="input-field">
+                            <option value="">选择供应商</option>
+                            <option value="supplier1">供应商A</option>
+                            <option value="supplier2">供应商B</option>
+                            <option value="supplier3">供应商C</option>
+                        </select>
+                    </div>
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        <div class="form-group">
+                            <label class="form-label">最小库存预警值</label>
+                            <input type="number" class="input-field" placeholder="输入最小库存预警值" min="0">
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label">最大库存预警值</label>
+                            <input type="number" class="input-field" placeholder="输入最大库存预警值" min="0">
+                        </div>
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">备注</label>
+                        <textarea class="input-field" rows="3" placeholder="输入备注信息"></textarea>
+                    </div>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button id="cancel-add-goods" class="btn btn-outline">取消</button>
+                <button id="confirm-add-goods" class="btn btn-primary">保存</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 添加入库单模态框 -->
+    <div id="add-inbound-modal" class="modal">
+        <div class="modal-backdrop" id="add-inbound-modal-backdrop"></div>
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3 class="text-lg font-semibold text-gray-900">创建入库单</h3>
+                <button id="close-add-inbound-modal" class="text-gray-400 hover:text-gray-500">
+                    <i class="fa fa-times"></i>
+                </button>
+            </div>
+            <div class="modal-body">
+                <div class="space-y-4">
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        <div class="form-group">
+                            <label class="form-label">入库单号 <span class="text-red-500">*</span></label>
+                            <input type="text" class="input-field" value="I20230722001" readonly="">
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label">入库日期 <span class="text-red-500">*</span></label>
+                            <input type="date" class="input-field" value="2023-07-22">
+                        </div>
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">供应商 <span class="text-red-500">*</span></label>
+                        <select class="input-field">
+                            <option value="">选择供应商</option>
+                            <option value="supplier1">供应商A</option>
+                            <option value="supplier2">供应商B</option>
+                            <option value="supplier3">供应商C</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">操作员 <span class="text-red-500">*</span></label>
+                        <input type="text" class="input-field" value="管理员" readonly="">
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">备注</label>
+                        <textarea class="input-field" rows="2" placeholder="输入备注信息"></textarea>
+                    </div>
+
+                    <div class="border-t border-gray-200 pt-4">
+                        <div class="flex items-center justify-between mb-2">
+                            <h4 class="text-md font-medium text-gray-900">入库货物</h4>
+                            <button id="add-inbound-item" class="btn btn-sm btn-primary">
+                                <i class="fa fa-plus"></i>
+                                <span>添加货物</span>
+                            </button>
+                        </div>
+
+                        <div class="overflow-x-auto">
+                            <table class="data-table">
+                                <thead>
+                                    <tr>
+                                        <th>货物名称</th>
+                                        <th>规格</th>
+                                        <th>单位</th>
+                                        <th>单价</th>
+                                        <th>数量</th>
+                                        <th>总价</th>
+                                        <th>操作</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="inbound-items">
+                                    <tr>
+                                        <td>
+                                            <select class="input-field text-sm py-1">
+                                                <option value="">选择货物</option>
+                                                <option value="G001">笔记本电脑</option>
+                                                <option value="G002">打印机</option>
+                                                <option value="G003">鼠标</option>
+                                                <option value="G004">键盘</option>
+                                                <option value="G005">显示器</option>
+                                            </select>
+                                        </td>
+                                        <td>15.6英寸 i7 16GB 512GB</td>
+                                        <td>台</td>
+                                        <td>¥6,999</td>
+                                        <td>
+                                            <input type="number" class="input-field text-sm py-1" value="10" min="1">
+                                        </td>
+                                        <td>¥69,990</td>
+                                        <td>
+                                            <button class="btn btn-sm btn-outline text-red-600">
+                                                <i class="fa fa-trash"></i>
+                                            </button>
+                                        </td>
+                                    </tr>
+                                    <tr>
+                                        <td>
+                                            <select class="input-field text-sm py-1">
+                                                <option value="">选择货物</option>
+                                                <option value="G001">笔记本电脑</option>
+                                                <option value="G002">打印机</option>
+                                                <option value="G003">鼠标</option>
+                                                <option value="G004">键盘</option>
+                                                <option value="G005">显示器</option>
+                                            </select>
+                                        </td>
+                                        <td>彩色激光打印机</td>
+                                        <td>台</td>
+                                        <td>¥2,499</td>
+                                        <td>
+                                            <input type="number" class="input-field text-sm py-1" value="5" min="1">
+                                        </td>
+                                        <td>¥12,495</td>
+                                        <td>
+                                            <button class="btn btn-sm btn-outline text-red-600">
+                                                <i class="fa fa-trash"></i>
+                                            </button>
+                                        </td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+
+                    <div class="flex justify-end mt-4">
+                        <div class="text-right">
+                            <p class="text-lg">总计: <span class="font-bold">¥82,485</span></p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button id="cancel-add-inbound" class="btn btn-outline">取消</button>
+                <button id="save-inbound-draft" class="btn btn-outline">保存草稿</button>
+                <button id="confirm-add-inbound" class="btn btn-primary">提交</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 添加出库单模态框 -->
+    <div id="add-outbound-modal" class="modal">
+        <div class="modal-backdrop" id="add-outbound-modal-backdrop"></div>
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3 class="text-lg font-semibold text-gray-900">创建出库单</h3>
+                <button id="close-add-outbound-modal" class="text-gray-400 hover:text-gray-500">
+                    <i class="fa fa-times"></i>
+                </button>
+            </div>
+            <div class="modal-body">
+                <div class="space-y-4">
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        <div class="form-group">
+                            <label class="form-label">出库单号 <span class="text-red-500">*</span></label>
+                            <input type="text" class="input-field" value="O20230722001" readonly="">
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label">出库日期 <span class="text-red-500">*</span></label>
+                            <input type="date" class="input-field" value="2023-07-22">
+                        </div>
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">客户 <span class="text-red-500">*</span></label>
+                        <select class="input-field">
+                            <option value="">选择客户</option>
+                            <option value="customer1">客户A</option>
+                            <option value="customer2">客户B</option>
+                            <option value="customer3">客户C</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">操作员 <span class="text-red-500">*</span></label>
+                        <input type="text" class="input-field" value="管理员" readonly="">
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">备注</label>
+                        <textarea class="input-field" rows="2" placeholder="输入备注信息"></textarea>
+                    </div>
+
+                    <div class="border-t border-gray-200 pt-4">
+                        <div class="flex items-center justify-between mb-2">
+                            <h4 class="text-md font-medium text-gray-900">出库货物</h4>
+                            <button id="add-outbound-item" class="btn btn-sm btn-primary">
+                                <i class="fa fa-plus"></i>
+                                <span>添加货物</span>
+                            </button>
+                        </div>
+
+                        <div class="overflow-x-auto">
+                            <table class="data-table">
+                                <thead>
+                                    <tr>
+                                        <th>货物名称</th>
+                                        <th>规格</th>
+                                        <th>单位</th>
+                                        <th>单价</th>
+                                        <th>当前库存</th>
+                                        <th>出库数量</th>
+                                        <th>总价</th>
+                                        <th>操作</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="outbound-items">
+                                    <tr>
+                                        <td>
+                                            <select class="input-field text-sm py-1">
+                                                <option value="">选择货物</option>
+                                                <option value="G001">笔记本电脑</option>
+                                                <option value="G002">打印机</option>
+                                                <option value="G003">鼠标</option>
+                                                <option value="G004">键盘</option>
+                                                <option value="G005">显示器</option>
+                                            </select>
+                                        </td>
+                                        <td>15.6英寸 i7 16GB 512GB</td>
+                                        <td>台</td>
+                                        <td>¥6,999</td>
+                                        <td>120</td>
+                                        <td>
+                                            <input type="number" class="input-field text-sm py-1" value="5" min="1" max="120">
+                                        </td>
+                                        <td>¥34,995</td>
+                                        <td>
+                                            <button class="btn btn-sm btn-outline text-red-600">
+                                                <i class="fa fa-trash"></i>
+                                            </button>
+                                        </td>
+                                    </tr>
+                                    <tr>
+                                        <td>
+                                            <select class="input-field text-sm py-1">
+                                                <option value="">选择货物</option>
+                                                <option value="G001">笔记本电脑</option>
+                                                <option value="G002">打印机</option>
+                                                <option value="G003">鼠标</option>
+                                                <option value="G004">键盘</option>
+                                                <option value="G005">显示器</option>
+                                            </select>
+                                        </td>
+                                        <td>无线鼠标</td>
+                                        <td>个</td>
+                                        <td>¥99</td>
+                                        <td>150</td>
+                                        <td>
+                                            <input type="number" class="input-field text-sm py-1" value="20" min="1" max="150">
+                                        </td>
+                                        <td>¥1,980</td>
+                                        <td>
+                                            <button class="btn btn-sm btn-outline text-red-600">
+                                                <i class="fa fa-trash"></i>
+                                            </button>
+                                        </td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+
+                    <div class="flex justify-end mt-4">
+                        <div class="text-right">
+                            <p class="text-lg">总计: <span class="font-bold">¥36,975</span></p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button id="cancel-add-outbound" class="btn btn-outline">取消</button>
+                <button id="save-outbound-draft" class="btn btn-outline">保存草稿</button>
+                <button id="confirm-add-outbound" class="btn btn-primary">提交</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 添加供应商模态框 -->
+    <div id="add-supplier-modal" class="modal">
+        <div class="modal-backdrop" id="add-supplier-modal-backdrop"></div>
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3 class="text-lg font-semibold text-gray-900">添加供应商</h3>
+                <button id="close-add-supplier-modal" class="text-gray-400 hover:text-gray-500">
+                    <i class="fa fa-times"></i>
+                </button>
+            </div>
+            <div class="modal-body">
+                <div class="space-y-4">
+                    <div class="form-group">
+                        <label class="form-label">供应商名称 <span class="text-red-500">*</span></label>
+                        <input type="text" class="input-field" placeholder="输入供应商名称">
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">联系人 <span class="text-red-500">*</span></label>
+                        <input type="text" class="input-field" placeholder="输入联系人">
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">联系电话 <span class="text-red-500">*</span></label>
+                        <input type="text" class="input-field" placeholder="输入联系电话">
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">电子邮箱</label>
+                        <input type="email" class="input-field" placeholder="输入电子邮箱">
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">地址 <span class="text-red-500">*</span></label>
+                        <input type="text" class="input-field" placeholder="输入地址">
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">备注</label>
+                        <textarea class="input-field" rows="3" placeholder="输入备注信息"></textarea>
+                    </div>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button id="cancel-add-supplier" class="btn btn-outline">取消</button>
+                <button id="confirm-add-supplier" class="btn btn-primary">保存</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 添加客户模态框 -->
+    <div id="add-customer-modal" class="modal">
+        <div class="modal-backdrop" id="add-customer-modal-backdrop"></div>
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3 class="text-lg font-semibold text-gray-900">添加客户</h3>
+                <button id="close-add-customer-modal" class="text-gray-400 hover:text-gray-500">
+                    <i class="fa fa-times"></i>
+                </button>
+            </div>
+            <div class="modal-body">
+                <div class="space-y-4">
+                    <div class="form-group">
+                        <label class="form-label">客户名称 <span class="text-red-500">*</span></label>
+                        <input type="text" class="input-field" placeholder="输入客户名称">
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">联系人 <span class="text-red-500">*</span></label>
+                        <input type="text" class="input-field" placeholder="输入联系人">
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">联系电话 <span class="text-red-500">*</span></label>
+                        <input type="text" class="input-field" placeholder="输入联系电话">
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">电子邮箱</label>
+                        <input type="email" class="input-field" placeholder="输入电子邮箱">
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">地址 <span class="text-red-500">*</span></label>
+                        <input type="text" class="input-field" placeholder="输入地址">
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">备注</label>
+                        <textarea class="input-field" rows="3" placeholder="输入备注信息"></textarea>
+                    </div>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button id="cancel-add-customer" class="btn btn-outline">取消</button>
+                <button id="confirm-add-customer" class="btn btn-primary">保存</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // 页面切换
+        document.addEventListener('DOMContentLoaded', function() {
+            // 导航菜单点击事件
+            const navItems = document.querySelectorAll('.nav-item');
+            const pages = document.querySelectorAll('.page');
+            const pageTitle = document.getElementById('page-title');
+
+            navItems.forEach(item => {
+                item.addEventListener('click', function(e) {
+                    e.preventDefault();
+                    const targetPage = this.getAttribute('data-page');
+                    
+                    // 更新导航菜单激活状态
+                    navItems.forEach(nav => nav.classList.remove('active'));
+                    this.classList.add('active');
+                    
+                    // 更新页面显示
+                    pages.forEach(page => {
+                        if (page.id === `${targetPage}-page`) {
+                            page.classList.remove('hidden');
+                            page.classList.add('active');
+                            // 更新页面标题
+                            pageTitle.textContent = this.querySelector('span').textContent;
+                        } else {
+                            page.classList.add('hidden');
+                            page.classList.remove('active');
+                        }
+                    });
+                    
+                    // 在移动端关闭侧边栏
+                    document.getElementById('mobile-sidebar').classList.add('hidden');
+                });
+            });
+
+            // 移动端菜单按钮点击事件
+            document.getElementById('mobile-menu-button').addEventListener('click', function() {
+                document.getElementById('mobile-sidebar').classList.remove('hidden');
+            });
+
+            // 关闭移动端侧边栏
+            document.getElementById('close-mobile-sidebar').addEventListener('click', function() {
+                document.getElementById('mobile-sidebar').classList.add('hidden');
+            });
+
+            document.getElementById('mobile-sidebar-backdrop').addEventListener('click', function() {
+                document.getElementById('mobile-sidebar').classList.add('hidden');
+            });
+
+            // 用户菜单下拉
+            const userMenuButton = document.getElementById('user-menu-button');
+            const userMenu = document.getElementById('user-menu');
+            
+            userMenuButton.addEventListener('click', function() {
+                userMenu.classList.toggle('active');
+            });
+
+            // 通知菜单下拉
+            const notificationButton = document.getElementById('notification-button');
+            const notificationMenu = document.getElementById('notification-menu');
+            
+            notificationButton.addEventListener('click', function() {
+                notificationMenu.classList.toggle('active');
+            });
+
+            // 点击页面其他地方关闭下拉菜单
+            document.addEventListener('click', function(e) {
+                if (!userMenuButton.contains(e.target) && !userMenu.contains(e.target)) {
+                    userMenu.classList.remove('active');
+                }
+                
+                if (!notificationButton.contains(e.target) && !notificationMenu.contains(e.target)) {
+                    notificationMenu.classList.remove('active');
+                }
+            });
+
+            // 设置选项卡切换
+            const tabs = document.querySelectorAll('.tab');
+            const tabContents = document.querySelectorAll('.tab-content');
+            
+            tabs.forEach(tab => {
+                tab.addEventListener('click', function() {
+                    const targetTab = this.getAttribute('data-tab');
+                    
+                    // 更新选项卡激活状态
+                    tabs.forEach(t => t.classList.remove('active'));
+                    this.classList.add('active');
+                    
+                    // 更新内容显示
+                    tabContents.forEach(content => {
+                        if (content.id === `${targetTab}-tab`) {
+                            content.classList.remove('hidden');
+                            content.classList.add('active');
+                        } else {
+                            content.classList.add('hidden');
+                            content.classList.remove('active');
+                        }
+                    });
+                });
+            });
+
+            // 模态框相关事件
+            // 添加货物模态框
+            const addGoodsBtn = document.getElementById('add-goods-btn');
+            const addGoodsModal = document.getElementById('add-goods-modal');
+            const closeAddGoodsModal = document.getElementById('close-add-goods-modal');
+            const addGoodsModalBackdrop = document.getElementById('add-goods-modal-backdrop');
+            const cancelAddGoods = document.getElementById('cancel-add-goods');
+            const confirmAddGoods = document.getElementById('confirm-add-goods');
+            
+            addGoodsBtn.addEventListener('click', function() {
+                addGoodsModal.classList.add('active');
+            });
+            
+            function closeAddGoodsModalFunc() {
+                addGoodsModal.classList.remove('active');
+            }
+            
+            closeAddGoodsModal.addEventListener('click', closeAddGoodsModalFunc);
+            addGoodsModalBackdrop.addEventListener('click', closeAddGoodsModalFunc);
+            cancelAddGoods.addEventListener('click', closeAddGoodsModalFunc);
+            
+            confirmAddGoods.addEventListener('click', function() {
+                // 这里添加保存货物的逻辑
+                alert('货物添加成功！');
+                closeAddGoodsModalFunc();
+            });
+
+            // 添加入库单模态框
+            const addInboundBtn = document.getElementById('add-inbound-btn');
+            const addInboundModal = document.getElementById('add-inbound-modal');
+            const closeAddInboundModal = document.getElementById('close-add-inbound-modal');
+            const addInboundModalBackdrop = document.getElementById('add-inbound-modal-backdrop');
+            const cancelAddInbound = document.getElementById('cancel-add-inbound');
+            const saveInboundDraft = document.getElementById('save-inbound-draft');
+            const confirmAddInbound = document.getElementById('confirm-add-inbound');
+            
+            addInboundBtn.addEventListener('click', function() {
+                addInboundModal.classList.add('active');
+            });
+            
+            function closeAddInboundModalFunc() {
+                addInboundModal.classList.remove('active');
+            }
+            
+            closeAddInboundModal.addEventListener('click', closeAddInboundModalFunc);
+            addInboundModalBackdrop.addEventListener('click', closeAddInboundModalFunc);
+            cancelAddInbound.addEventListener('click', closeAddInboundModalFunc);
+            
+            saveInboundDraft.addEventListener('click', function() {
+                // 这里添加保存草稿的逻辑
+                alert('入库单草稿已保存！');
+                closeAddInboundModalFunc();
+            });
+            
+            confirmAddInbound.addEventListener('click', function() {
+                // 这里添加提交入库单的逻辑
+                alert('入库单已提交！');
+                closeAddInboundModalFunc();
+            });
+
+            // 添加出库单模态框
+            const addOutboundBtn = document.getElementById('add-outbound-btn');
+            const addOutboundModal = document.getElementById('add-outbound-modal');
+            const closeAddOutboundModal = document.getElementById('close-add-outbound-modal');
+            const addOutboundModalBackdrop = document.getElementById('add-outbound-modal-backdrop');
+            const cancelAddOutbound = document.getElementById('cancel-add-outbound');
+            const saveOutboundDraft = document.getElementById('save-outbound-draft');
+            const confirmAddOutbound = document.getElementById('confirm-add-outbound');
+            
+            addOutboundBtn.addEventListener('click', function() {
+                addOutboundModal.classList.add('active');
+            });
+            
+            function closeAddOutboundModalFunc() {
+                addOutboundModal.classList.remove('active');
+            }
+            
+            closeAddOutboundModal.addEventListener('click', closeAddOutboundModalFunc);
+            addOutboundModalBackdrop.addEventListener('click', closeAddOutboundModalFunc);
+            cancelAddOutbound.addEventListener('click', closeAddOutboundModalFunc);
+            
+            saveOutboundDraft.addEventListener('click', function() {
+                // 这里添加保存草稿的逻辑
+                alert('出库单草稿已保存！');
+                closeAddOutboundModalFunc();
+            });
+            
+            confirmAddOutbound.addEventListener('click', function() {
+                // 这里添加提交出库单的逻辑
+                alert('出库单已提交！');
+                closeAddOutboundModalFunc();
+            });
+
+            // 添加供应商模态框
+            const addSupplierBtn = document.getElementById('add-supplier-btn');
+            const addSupplierModal = document.getElementById('add-supplier-modal');
+            const closeAddSupplierModal = document.getElementById('close-add-supplier-modal');
+            const addSupplierModalBackdrop = document.getElementById('add-supplier-modal-backdrop');
+            const cancelAddSupplier = document.getElementById('cancel-add-supplier');
+            const confirmAddSupplier = document.getElementById('confirm-add-supplier');
+            
+            addSupplierBtn.addEventListener('click', function() {
+                addSupplierModal.classList.add('active');
+            });
+            
+            function closeAddSupplierModalFunc() {
+                addSupplierModal.classList.remove('active');
+            }
+            
+            closeAddSupplierModal.addEventListener('click', closeAddSupplierModalFunc);
+            addSupplierModalBackdrop.addEventListener('click', closeAddSupplierModalFunc);
+            cancelAddSupplier.addEventListener('click', closeAddSupplierModalFunc);
+            
+            confirmAddSupplier.addEventListener('click', function() {
+                // 这里添加保存供应商的逻辑
+                alert('供应商添加成功！');
+                closeAddSupplierModalFunc();
+            });
+
+            // 添加客户模态框
+            const addCustomerBtn = document.getElementById('add-customer-btn');
+            const addCustomerModal = document.getElementById('add-customer-modal');
+            const closeAddCustomerModal = document.getElementById('close-add-customer-modal');
+            const addCustomerModalBackdrop = document.getElementById('add-customer-modal-backdrop');
+            const cancelAddCustomer = document.getElementById('cancel-add-customer');
+            const confirmAddCustomer = document.getElementById('confirm-add-customer');
+            
+            addCustomerBtn.addEventListener('click', function() {
+                addCustomerModal.classList.add('active');
+            });
+            
+            function closeAddCustomerModalFunc() {
+                addCustomerModal.classList.remove('active');
+            }
+            
+            closeAddCustomerModal.addEventListener('click', closeAddCustomerModalFunc);
+            addCustomerModalBackdrop.addEventListener('click', closeAddCustomerModalFunc);
+            cancelAddCustomer.addEventListener('click', closeAddCustomerModalFunc);
+            
+            confirmAddCustomer.addEventListener('click', function() {
+                // 这里添加保存客户的逻辑
+                alert('客户添加成功！');
+                closeAddCustomerModalFunc();
+            });
+
+            // 初始化图表
+            initCharts();
+        });
+
+        // 初始化图表
+        function initCharts() {
+            // 库存水平趋势图表
+            const inventoryCtx = document.getElementById('inventoryChart');
+            if (inventoryCtx) {
+                new Chart(inventoryCtx, {
+                    type: 'line',
+                    data: {
+                        labels: ['1月', '2月', '3月', '4月', '5月', '6月', '7月'],
+                        datasets: [{
+                            label: '库存水平',
+                            data: [1200, 1350, 1100, 1450, 1300, 1500, 1650],
+                            borderColor: '#3b82f6',
+                            backgroundColor: 'rgba(59, 130, 246, 0.1)',
+                            tension: 0.4,
+                            fill: true
+                        }]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        plugins: {
+                            legend: {
+                                display: false
+                            }
+                        },
+                        scales: {
+                            y: {
+                                beginAtZero: true,
+                                grid: {
+                                    drawBorder: false
+                                }
+                            },
+                            x: {
+                                grid: {
+                                    display: false
+                                }
+                            }
+                        }
+                    }
+                });
+            }
+
+            // 出入库对比图表
+            const inoutCtx = document.getElementById('inoutChart');
+            if (inoutCtx) {
+                new Chart(inoutCtx, {
+                    type: 'bar',
+                    data: {
+                        labels: ['1月', '2月', '3月', '4月', '5月', '6月', '7月'],
+                        datasets: [
+                            {
+                                label: '入库量',
+                                data: [350, 420, 380, 450, 400, 520, 480],
+                                backgroundColor: '#10b981'
+                            },
+                            {
+                                label: '出库量',
+                                data: [320, 380, 350, 400, 380, 450, 420],
+                                backgroundColor: '#ef4444'
+                            }
+                        ]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        plugins: {
+                            legend: {
+                                position: 'top'
+                            }
+                        },
+                        scales: {
+                            y: {
+                                beginAtZero: true,
+                                grid: {
+                                    drawBorder: false
+                                }
+                            },
+                            x: {
+                                grid: {
+                                    display: false
+                                }
+                            }
+                        }
+                    }
+                });
+            }
+        }
+    </script>
+
+
+</body></html>
